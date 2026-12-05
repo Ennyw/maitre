@@ -35,8 +35,7 @@ if (-not (Test-Path $exe)) { throw "Install failed. Check your internet connecti
 
 # Desktop shortcut (opens the dashboard) and a Startup shortcut (keeps checking reviews after a reboot).
 $sh = New-Object -ComObject WScript.Shell
-$d = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "Maitre.url"))
-$d.TargetPath = "http://127.0.0.1:8080"; $d.Save()
+Set-Content -Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Maitre.url") -Value "[InternetShortcut]`r`nURL=http://127.0.0.1:8080`r`n" -Encoding ASCII
 $s = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Startup")) "Maitre.lnk"))
 $s.TargetPath = Join-Path $venv "Scripts\pythonw.exe"
 $s.Arguments = '-c "from maitre.server import run; run()"'

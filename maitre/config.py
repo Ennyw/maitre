@@ -1,7 +1,7 @@
 """Where Maitre keeps its files, and how settings are read and written.
 
 ROOT is the data folder (config.json, .env, reviews.db, Google token):
-  - $MAITRE_HOME when set (Docker uses /data),
+  - $MAITRE_HOME when set,
   - the project folder when run from a source checkout,
   - otherwise ~/.maitre, so a pip/pipx install needs no repository at all.
 The first run creates config.json from the bundled defaults.
