@@ -50,6 +50,23 @@ class T(unittest.TestCase):
             self.assertIn(word, r.get_data(as_text=True))
         self.assertFalse(account.exists())
 
+    def test_stay_signed_in_sets_a_lasting_cookie_and_leaving_it_unticked_does_not(self):
+        def cookie(res):
+            return [h for h in res.headers.getlist("Set-Cookie") if h.startswith("session=")][0]
+        _, cl = client()
+        self.assertIn("Expires=", cookie(cl.post("/account/create", data={**GOOD, "stay": "1"})))
+        cl.post("/account/logout")
+        self.assertNotIn("Expires=", cookie(cl.post("/account/login", data={"password": "correct horse"})))
+        cl.post("/account/logout")
+        self.assertIn("Expires=", cookie(cl.post("/account/login", data={"password": "correct horse", "stay": "1"})))
+
+    def test_a_lasting_sign_in_survives_a_restart(self):
+        s, cl = client()
+        cl.post("/account/create", data={**GOOD, "stay": "1"})
+        again = create_app(s).test_client()                       # a new process reads the secret back from account.json
+        again.set_cookie("session", cl.get_cookie("session").value)
+        self.assertEqual(again.get("/settings").status_code, 200)
+
     def test_you_must_sign_in_after_signing_out(self):
         _, cl = client()
         cl.post("/account/create", data=GOOD)

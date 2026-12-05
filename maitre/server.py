@@ -510,9 +510,10 @@ def create_app(svc: Service):
         cfgmod.save(svc.cfg)
         return redirect(url_for("index"))
 
-    def signed_in():
+    def signed_in(stay=True):
+        """Stay signed in = a cookie that lasts 30 days. Otherwise it ends when the window closes."""
         session.clear()
-        session.permanent = True
+        session.permanent = bool(stay)
         session["signed_in"] = True
 
     @app.route("/account/create", methods=["GET", "POST"])
@@ -527,7 +528,7 @@ def create_app(svc: Service):
                 msg = str(e)
             else:
                 app.secret_key = d["secret"]
-                signed_in()
+                signed_in(f.get("stay") == "1")
                 return redirect(url_for("index"))
         return render_template("account.html", mode="create", msg=msg, name=f.get("name", ""), email=f.get("email", ""), page="account")
 
@@ -543,7 +544,7 @@ def create_app(svc: Service):
             except ValueError as e:
                 ok, msg = False, str(e)
             if ok:
-                signed_in()
+                signed_in(request.form.get("stay") == "1")
                 return redirect(url_for("index"))
         return render_template("account.html", mode="login", msg=msg, who=(account.load() or {}).get("name", ""), page="account")
 

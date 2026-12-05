@@ -1,4 +1,5 @@
 """Newest-first, unreplied-only behaviour: the parts that must never go wrong."""
+from maitre.terms import TERMS_VERSION
 import os, sys, tempfile, unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
@@ -114,7 +115,7 @@ class T(unittest.TestCase):
     def test_check_google_now_reports_what_it_found(self):
         from maitre.server import create_app, poll_summary
         src = FakeGoogle([rv("a", ago(hours=1)), rv("b", ago(hours=2), rating=2, text="Slow"), rv("old", ago(days=60))])
-        s = svc(src); s.cfg["onboarded"] = True; s.cfg["terms_accepted"] = {"version": "1"}; s.cfg["require_account"] = False
+        s = svc(src); s.cfg["onboarded"] = True; s.cfg["terms_accepted"] = {"version": TERMS_VERSION}; s.cfg["require_account"] = False
         cl = create_app(s).test_client()
         self.assertIn(b"Not checked yet", cl.get("/").data)
         r = cl.post("/poll", follow_redirects=True)
@@ -134,7 +135,7 @@ class T(unittest.TestCase):
         from maitre.server import create_app
         src = FakeGoogle([])
         src.fetch_unreplied = mock.Mock(side_effect=Exception("401 Client Error: Unauthorized"))
-        s = svc(src); s.cfg["onboarded"] = True; s.cfg["terms_accepted"] = {"version": "1"}; s.cfg["require_account"] = False
+        s = svc(src); s.cfg["onboarded"] = True; s.cfg["terms_accepted"] = {"version": TERMS_VERSION}; s.cfg["require_account"] = False
         cl = create_app(s).test_client()
         page = cl.post("/poll", follow_redirects=True).data.decode()
         self.assertIn("Couldn", page)

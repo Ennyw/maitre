@@ -4,6 +4,7 @@
 <style>
   .fld{font-weight:600;color:var(--ink);display:flex;flex-direction:column;gap:6px;margin-top:14px}
   .fld small{font-weight:400;color:var(--muted)}
+  .chk{display:flex;gap:10px;align-items:center;font-weight:400}
   .fld input{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:400}
 </style>
 <div class="wiz">
@@ -20,6 +21,7 @@
       <label class="fld">Email <small>Optional. Only used to label the account.</small><input name=email type=email value="{{ email or '' }}" maxlength=120 autocomplete=email></label>
       <label class="fld">Password <small>At least 8 characters.</small><input name=password type=password minlength=8 autocomplete=new-password required></label>
       <label class="fld">Confirm password<input name=confirm type=password minlength=8 autocomplete=new-password required></label>
+      <label class="chk" style="margin-top:16px"><input type=checkbox name=stay value=1 checked>Keep me signed in on this computer</label>
       <div class="acts"><button class="btn pri">Create account</button></div>
     </form>
 
@@ -28,6 +30,7 @@
     <p class="lead">Sign in to open {{ product }}.</p>
     <form method=post>
       <label class="fld">Password<input name=password type=password autocomplete=current-password autofocus required></label>
+      <label class="chk" style="margin-top:16px"><input type=checkbox name=stay value=1 checked>Keep me signed in on this computer for 30 days</label>
       <div class="acts"><button class="btn pri">Sign in</button></div>
     </form>
     <p class="mut" style="color:var(--muted);font-size:13px;margin-top:22px">Forgotten it? Nothing is stored online, so it cannot be emailed to you. Close Maitre, delete the file <b>account.json</b> from the Maitre data folder, and open it again to make a new account. Your reviews and settings are kept.</p>

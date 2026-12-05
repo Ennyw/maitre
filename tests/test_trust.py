@@ -1,4 +1,5 @@
 """Alerts, pause and limits, voice learning, shadow check, insights and the heartbeat."""
+from maitre.terms import TERMS_VERSION
 import json, os, sys, tempfile, unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
@@ -20,7 +21,7 @@ os.environ["RR_CONFIG"] = os.path.join(tempfile.mkdtemp(), "cfg.json")
 
 def cfg(**pol):
     c = json.loads(json.dumps(BASE))
-    c["onboarded"] = True; c["terms_accepted"] = {"version": "1"}; c["require_account"] = False
+    c["onboarded"] = True; c["terms_accepted"] = {"version": TERMS_VERSION}; c["require_account"] = False
     c["ai"]["provider"] = "claude"
     c["policy"].update({**dict(mode="auto", dry_run=False, post_delay_minutes=[0, 0]), **pol})
     return c
