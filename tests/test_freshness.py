@@ -13,6 +13,7 @@ from maitre.timeutil import norm_ts, parse_ts
 from test_pipeline import StubAI
 
 CFG = config.load(os.path.join(os.path.dirname(__file__), "..", "maitre", "defaults", "config.example.json"))
+CFG["policy"]["quiet_hours"] = None     # tests must not depend on the time of day
 NOW = datetime.now(timezone.utc)
 
 

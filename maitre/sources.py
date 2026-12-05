@@ -109,6 +109,23 @@ class GoogleSource:
         self.complete = covered
         return out
 
+    def fetch_replied(self, limit=50):
+        """The most recent reviews that already have a reply, with that reply (to learn the team's voice from)."""
+        s = self._session()
+        r = s.get(f"{self.BASE}/{self.parent}/reviews", params={"pageSize": min(limit, 50), "orderBy": "updateTime desc"},
+                  timeout=30)
+        r.raise_for_status()
+        return [dict(rating=STAR.get(rv.get("starRating")), text=rv.get("comment", "") or "",
+                     reply=rv["reviewReply"].get("comment", "")) for rv in r.json().get("reviews", [])
+                if (rv.get("reviewReply") or {}).get("comment")]
+
+    def get_reply(self, source_id):
+        r = self._session().get(f"{self.BASE}/{self.parent}/reviews/{source_id}", timeout=30)
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        return (r.json().get("reviewReply") or {}).get("comment")
+
     def has_reply(self, source_id):
         """Asks Google right now whether the review already has a reply (e.g. a manager answered it)."""
         r = self._session().get(f"{self.BASE}/{self.parent}/reviews/{source_id}", timeout=30)

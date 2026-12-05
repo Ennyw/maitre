@@ -7,6 +7,7 @@ from maitre.sources import MockSource
 from maitre.triage import rule_flags, validate_reply
 
 CFG = config.load(os.path.join(os.path.dirname(__file__), "..", "maitre", "defaults", "config.example.json"))
+CFG["policy"]["quiet_hours"] = None     # tests must not depend on the time of day
 
 
 class StubAI:

@@ -1,13 +1,20 @@
+import inspect
 import random
 import threading
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 from .db import DB, now
 from .generator import friendly_error, make_generator
-from .notify import notify_human
+from .notify import notify_human, send_alert, channels, dashboard_url
 from .sources import make_source
 from .timeutil import norm_ts, parse_ts
-from .triage import decide, validate_reply
+from .triage import _kw, decide, validate_reply
+
+# Wording that makes a review urgent: it triggers a louder alert and a reminder if nobody picks it up.
+URGENT_WORDS = ["food poisoning", "poison", "sick", "ill ", "vomit", "diarrhoea", "diarrhea", "allerg", "anaphyla",
+                "hospital", "ambulance", "lawyer", "solicitor", "legal", "sue ", "police", "hygiene",
+                "environmental health", "health department", "cockroach", "insect", "raw chicken", "undercooked"]
 
 
 class Service:
@@ -18,6 +25,9 @@ class Service:
         self.gen = generator or make_generator(cfg)
         self.lock = threading.Lock()
         self.last_poll = None      # what the most recent check of the source found
+        self.fail_count = 0        # consecutive failed checks
+        self.fail_alerted = False
+        self.beat_file = Path(db_path).with_name("heartbeat.txt")
 
     def trusted_for_auto(self):
         ai = self.cfg["ai"]
@@ -27,6 +37,42 @@ class Service:
         """Call after settings change."""
         self.gen = make_generator(self.cfg)
         self.source = make_source(self.cfg)
+
+    # ---- drafting with the team's own voice -------------------------------------
+    def _examples(self):
+        past = [e["reply"] for e in self.db.examples("past", 40)]
+        random.shuffle(past)
+        return {"past": past[:5], "edits": self.db.examples("edit", 3)}
+
+    def _generate(self, rv):
+        recent = self.db.recent_replies()
+        if "examples" in inspect.signature(self.gen.generate).parameters:
+            return self.gen.generate(rv, recent, self._examples())
+        return self.gen.generate(rv, recent)
+
+    def add_past_replies(self, text):
+        """Replies the team wrote themselves, pasted in (blank line between each)."""
+        n = 0
+        for chunk in (text or "").replace("\r", "").split("\n\n"):
+            chunk = chunk.strip()
+            if len(chunk) > 15:
+                self.db.add_example("past", chunk)
+                n += 1
+        return n
+
+    def learn_from_google(self, limit=50):
+        """Imports the replies a human already posted on Google, as style examples. Returns how many."""
+        fetch = getattr(self.source, "fetch_replied", None)
+        if not fetch:
+            return 0
+        have = {e["reply"] for e in self.db.examples("past", 500)}
+        n = 0
+        for rv in fetch(limit):
+            if rv["reply"] not in have and (rv.get("rating") or 0) >= 4:
+                self.db.add_example("past", rv["reply"], rv.get("text", ""))
+                have.add(rv["reply"])
+                n += 1
+        return n
 
     # ---- ingest -------------------------------------------------------------
     def add_manual(self, reviewer, rating, text, created_at=None):  # created_at: ISO text, default now
@@ -51,7 +97,9 @@ class Service:
                 fetched = self.source.fetch_unreplied()
             except Exception as e:
                 self.last_poll = dict(at=now(), ok=False, error=friendly_error(e))
+                self._failed(friendly_error(e))
                 raise
+            self._succeeded()
             answered = self._reconcile(fetched, cutoff)
             fresh, old, known = [], 0, 0
             for rv in fetched:
@@ -82,30 +130,130 @@ class Service:
             return 0
         dropped = 0
         live = {rv["source_id"] for rv in fetched}
+        get_reply = getattr(self.source, "get_reply", None)
         for r in self.db.pending():
             if r["source_id"] in live or r["source_id"].startswith("manual-"):
                 continue
             d = parse_ts(r["created_at"])
             if d is None or d < cutoff:
                 continue                                   # outside the window we looked at
-            self.db.update(r["id"], status="replied_on_google", reasons=[], error=None)
+            fields = {}
+            if get_reply:                                  # keep what the team wrote, for the shadow comparison
+                try:
+                    fields["human_reply"] = get_reply(r["source_id"])
+                except Exception:
+                    pass
+            self.db.update(r["id"], status="replied_on_google", reasons=[], error=None, **fields)
             self.db.log(r["id"], "replied_on_google", "answered or removed on Google; dropped from the queue")
             dropped += 1
         return dropped
 
+    # ---- alerts, heartbeat, failures ------------------------------------------
+    def beat(self):
+        try:
+            self.beat_file.write_text(now(), encoding="utf-8")
+        except OSError:
+            pass
+
+    def startup_check(self):
+        """If Maitre was switched off for a while, say so, because reviews may have waited."""
+        try:
+            last = parse_ts(self.beat_file.read_text(encoding="utf-8").strip())
+        except (OSError, ValueError):
+            last = None
+        self.beat()
+        hours = self.cfg.get("notify", {}).get("offline_alert_hours", 6)
+        if last and datetime.now(timezone.utc) - last > timedelta(hours=hours) and channels(self.cfg):
+            gap = datetime.now(timezone.utc) - last
+            send_alert(self.cfg, "Maitre was switched off",
+                       f"Maitre wasn't running for about {int(gap.total_seconds() // 3600)} hours "
+                       f"(since {last.strftime('%d %b %H:%M')} UTC). It is back now and is catching up on any new "
+                       f"reviews.\n\nOpen Maitre: {dashboard_url(self.cfg)}")
+
+    def _failed(self, why):
+        self.fail_count += 1
+        if self.fail_count >= 3 and not self.fail_alerted and channels(self.cfg):
+            self.fail_alerted = True
+            send_alert(self.cfg, "Maitre can't check for reviews",
+                       f"The last {self.fail_count} checks failed: {why}\n\nNew reviews are not being picked up "
+                       f"until this is fixed.\n\nOpen Maitre: {dashboard_url(self.cfg)}")
+
+    def _succeeded(self):
+        self.fail_count, self.fail_alerted = 0, False
+        url = self.cfg.get("notify", {}).get("heartbeat_url", "").strip()
+        if url.startswith("https://"):          # e.g. healthchecks.io: it alerts you when these pings stop
+            try:
+                import requests
+                requests.get(url, timeout=10)
+            except Exception:
+                pass
+
+    def remind_unattended(self):
+        """An urgent review nobody has picked up is announced a second time."""
+        mins = self.cfg.get("notify", {}).get("urgent_reminder_minutes", 60)
+        before = (datetime.now(timezone.utc) - timedelta(minutes=mins)).isoformat(timespec="seconds")
+        for r in self.db.unattended_urgent(before):
+            notify_human(self.cfg, r, r["reasons"], urgent=True, reminder=True)
+            self.db.update(r["id"], reminded_at=now())
+
+    def weekly_digest(self, force=False):
+        """Sends last week's summary once, on Monday morning. Returns the channels used."""
+        from .insights import build, digest_text, week_start
+        if not channels(self.cfg):
+            return []
+        marker = self.beat_file.with_name("digest.txt")
+        local = datetime.now()
+        wk = str(week_start(datetime.now(timezone.utc)))
+        if not force:
+            if local.weekday() != 0 or local.hour < 8:
+                return []
+            try:
+                if marker.read_text(encoding="utf-8").strip() == wk:
+                    return []
+            except OSError:
+                pass
+        # Look back one week so Monday's summary covers the week that just finished.
+        ins = build(self.db.list(None, 3000), today=datetime.now(timezone.utc) - (timedelta(days=0) if force else timedelta(days=1)))
+        sent = send_alert(self.cfg, f"{self.cfg['restaurant']['name']}: weekly review summary",
+                          digest_text(ins, self.cfg["restaurant"]["name"]) + f"\n\nOpen Maitre: {dashboard_url(self.cfg)}")
+        if sent and not force:
+            try:
+                marker.write_text(wk, encoding="utf-8")
+            except OSError:
+                pass
+        return sent
+
+    def claim(self, rid, name):
+        self.db.update(rid, claimed_by=(name or "").strip()[:40] or None)
+        self.db.log(rid, "claimed", name)
+
+    def set_human_reply(self, rid, text):
+        self.db.update(rid, human_reply=(text or "").strip() or None)
+
+    def set_verdict(self, rid, verdict):
+        self.db.update(rid, shadow_verdict=verdict if verdict in ("good", "bad") else None)
+
+    # ---- processing --------------------------------------------------------------
+    def _urgent(self, rv):
+        words = self.cfg["policy"].get("urgent_keywords", URGENT_WORDS)
+        low = (rv.get("text") or "").lower()
+        return int(any(_kw(k).search(low) for k in words))
+
     def _process(self, rv):
         rv = {**rv, "created_at": norm_ts(rv.get("created_at"), datetime.now(timezone.utc))}
         pol = self.cfg["policy"]
+        urgent = self._urgent(rv)
         try:
-            analysis, reply = self.gen.generate(rv, self.db.recent_replies())
+            analysis, reply = self._generate(rv)
             needs_human, reasons = decide(rv, analysis, reply, self.cfg)
         except Exception as e:  # AI/network failure: never auto-reply on failure
             why = friendly_error(e)
-            rid = self.db.insert(**rv, status="needs_human", reasons=[why], draft="")
+            rid = self.db.insert(**rv, status="needs_human", reasons=[why], draft="", urgent=urgent, would_auto=0)
             self.db.log(rid, "draft_error", repr(e))
-            notify_human(self.cfg, rv, [why])
+            self._alert(rid, rv, [why], urgent)
             return rid
 
+        would_auto = int(not needs_human)      # what the safety checks alone decided, whatever the mode
         if pol["mode"] == "auto" and not self.trusted_for_auto():
             needs_human = True
             reasons = reasons + ["This AI model's replies always need approval (only Claude can auto-reply)"]
@@ -114,23 +262,48 @@ class Service:
             needs_human = True
 
         if needs_human:
-            rid = self.db.insert(**rv, status="needs_human", reasons=reasons, analysis=analysis, draft=reply)
+            rid = self.db.insert(**rv, status="needs_human", reasons=reasons, analysis=analysis, draft=reply,
+                                 urgent=urgent, would_auto=would_auto)
             self.db.log(rid, "queued_for_human", "; ".join(reasons))
-            if reasons:  # only email when there is a genuine concern
-                notify_human(self.cfg, rv, reasons)
+            if reasons:  # only alert when there is a genuine concern
+                self._alert(rid, rv, reasons, urgent)
         else:
             lo, hi = pol["post_delay_minutes"]
             when = datetime.now(timezone.utc) + timedelta(minutes=random.uniform(lo, hi))
-            rid = self.db.insert(**rv, status="auto_scheduled", analysis=analysis, draft=reply,
-                                 final_reply=reply, scheduled_at=when.isoformat(timespec="seconds"))
+            rid = self.db.insert(**rv, status="auto_scheduled", analysis=analysis, draft=reply, urgent=urgent,
+                                 final_reply=reply, scheduled_at=when.isoformat(timespec="seconds"), would_auto=1)
             self.db.log(rid, "auto_scheduled", when.isoformat())
         return rid
 
+    def _alert(self, rid, rv, reasons, urgent):
+        if notify_human(self.cfg, rv, reasons, urgent=bool(urgent)):
+            self.db.update(rid, alerted_at=now())
+
     # ---- posting ------------------------------------------------------------
+    def posting_allowed(self):
+        """Returns (ok, reason). Automatic posting waits while paused, overnight, or past the daily cap."""
+        pol = self.cfg["policy"]
+        if pol.get("paused"):
+            return False, "Automatic replies are paused"
+        qh = pol.get("quiet_hours")
+        if qh:
+            h = datetime.now().hour
+            quiet = (h >= qh[0] or h < qh[1]) if qh[0] > qh[1] else (qh[0] <= h < qh[1])
+            if quiet:
+                return False, f"Quiet hours ({qh[0]}:00 to {qh[1]}:00): replies wait until morning"
+        cap = pol.get("daily_post_cap", 20)
+        since = (datetime.now(timezone.utc) - timedelta(hours=24)).isoformat(timespec="seconds")
+        if cap and self.db.auto_posted_since(since) >= cap:
+            return False, f"Daily limit of {cap} automatic replies reached"
+        return True, ""
+
     def post_due(self):
         """Post auto replies whose (human-looking) delay has elapsed."""
         n = 0
         for r in self.db.due():
+            ok, _ = self.posting_allowed()
+            if not ok:
+                break
             n += self._post(r, r["final_reply"], by="auto")
         return n
 
@@ -160,11 +333,20 @@ class Service:
             return 0
 
     # ---- human actions --------------------------------------------------------
+    def _learn_edit(self, r, text):
+        """When the team changes a draft, remember the change so later drafts sound more like them."""
+        draft, final = (r.get("draft") or "").strip(), (text or "").strip()
+        if draft and final and draft != final:
+            self.db.add_example("edit", final, r.get("text") or "", draft)
+
     def approve(self, rid, text):
         r = self.db.get(rid)
         if not r or r["status"] not in ("needs_human", "error", "auto_scheduled"):
             return False
-        return bool(self._post(r, text.strip(), by="human"))
+        ok = bool(self._post(r, text.strip(), by="human"))
+        if ok:
+            self._learn_edit(r, text)
+        return ok
 
     def mark_posted(self, rid, text):
         """Assisted mode: a person pasted the reply into Google themselves."""
@@ -173,11 +355,12 @@ class Service:
             return False
         self.db.update(rid, status="posted", final_reply=text.strip(), posted_at=now(), posted_by="human", error=None)
         self.db.log(rid, "marked_posted", "")
+        self._learn_edit(r, text)
         return True
 
     def regenerate(self, rid):
         r = self.db.get(rid)
-        analysis, reply = self.gen.generate(r, self.db.recent_replies())
+        analysis, reply = self._generate(r)
         self.db.update(rid, draft=reply, analysis=analysis)
         return reply
 

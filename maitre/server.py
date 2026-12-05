@@ -325,6 +325,8 @@ def create_app(svc: Service):
         pol = svc.cfg["policy"]
         if key == "mode" and val in ("draft", "auto"):
             pol["mode"] = val
+        elif key == "paused" and val in ("0", "1"):
+            pol["paused"] = val == "1"
         elif key == "dry_run" and val in ("0", "1"):
             pol["dry_run"] = val == "1"
         cfgmod.save(svc.cfg)
@@ -525,7 +527,10 @@ def create_app(svc: Service):
         return render_template("settings.html", page="settings", msg=msg, test_result=test, anchor=anchor, tones=TONES,
                                tone_now=tone_key(svc.cfg["restaurant"]["tone"]),
                                providers=PROVIDERS, sources=SOURCES, claude_models=CLAUDE_MODELS, g=g_state(),
-                               ai_status=_ns(ai_health(svc.cfg)))
+                               ai_status=_ns(ai_health(svc.cfg)), voice_count=svc.db.count_examples(),
+                               tg_saved=bool(os.environ.get("TELEGRAM_BOT_TOKEN")),
+                               slack_saved=bool(os.environ.get("SLACK_WEBHOOK_URL")),
+                               pass_saved=bool(os.environ.get("SMTP_PASSWORD")))
 
     @app.get("/settings")
     def settings():
@@ -533,6 +538,9 @@ def create_app(svc: Service):
 
     def save_form():
         apply_form(svc.cfg, request.form)
+        for field, env in (("n_tg_token", "TELEGRAM_BOT_TOKEN"), ("n_slack_hook", "SLACK_WEBHOOK_URL"),
+                           ("n_pass", "SMTP_PASSWORD")):
+            set_key(env, request.form.get(field, ""))     # secrets go to .env, never config.json
         cfgmod.save(svc.cfg)
         svc.rebuild()
         drop_health()
@@ -555,6 +563,68 @@ def create_app(svc: Service):
         if ok:
             return settings_page("Saved. The AI works. Here is a sample reply:", text, anchor="ai")
         return settings_page("Saved, but the AI isn't working yet:", text, anchor="ai")
+
+    # ---- alerts, voice, insights, shadow check ----------------------------------
+    @app.post("/settings/test-alert")
+    def settings_test_alert():
+        save_form()
+        from .notify import send_alert
+        sent = send_alert(svc.cfg, "Maitre test alert", "If you can read this, alerts are working.")
+        return settings_page("Test alert sent to: " + ", ".join(sent) if sent else
+                             "No alert could be sent. Turn on a channel and check its details.", anchor="alerts")
+
+    @app.post("/settings/digest-now")
+    def settings_digest_now():
+        save_form()
+        sent = svc.weekly_digest(force=True)
+        return settings_page("Summary sent to: " + ", ".join(sent) if sent else
+                             "Couldn't send. Turn on a channel in Alerts first.", anchor="alerts")
+
+    @app.post("/settings/learn-paste")
+    def settings_learn_paste():
+        n = svc.add_past_replies(request.form.get("voice_text", ""))
+        return settings_page(f"Learned from {n} repl{'y' if n == 1 else 'ies'}." if n else
+                             "Paste replies with a blank line between each one.", anchor="voice")
+
+    @app.post("/settings/learn-google")
+    def settings_learn_google():
+        try:
+            n = svc.learn_from_google()
+        except Exception as e:
+            return settings_page("Couldn't read your replies: " + friendly_error(e), anchor="voice")
+        return settings_page(f"Learned from {n} of your replies on Google." if n else
+                             "No new replies found to learn from.", anchor="voice")
+
+    @app.post("/review/<int:rid>/claim")
+    def claim(rid):
+        svc.claim(rid, request.form.get("name", ""))
+        return go("Noted: someone is on it")
+
+    @app.get("/insights")
+    def insights_page():
+        from .insights import build
+        return render_template("insights.html", page="insights", ins=_ns(build(svc.db.list(None, 3000))))
+
+    @app.get("/shadow")
+    def shadow():
+        rows = [r for r in svc.db.list(None, 300) if r.get("draft")]
+        graded = [r for r in rows if r.get("shadow_verdict")]
+        stats = {"total": len(rows), "would_auto": sum(1 for r in rows if r.get("would_auto")),
+                 "with_reply": sum(1 for r in rows if r.get("human_reply")),
+                 "good": sum(1 for r in graded if r["shadow_verdict"] == "good"),
+                 "bad": sum(1 for r in graded if r["shadow_verdict"] == "bad"),
+                 "auto_good": sum(1 for r in graded if r.get("would_auto") and r["shadow_verdict"] == "good"),
+                 "auto_bad": sum(1 for r in graded if r.get("would_auto") and r["shadow_verdict"] == "bad")}
+        return render_template("shadow.html", page="shadow", rows=[_ns(r) for r in rows], s=_ns(stats),
+                               msg=request.args.get("msg"))
+
+    @app.post("/shadow/<int:rid>")
+    def shadow_save(rid):
+        if "human_reply" in request.form:
+            svc.set_human_reply(rid, request.form["human_reply"])
+        if request.form.get("verdict"):
+            svc.set_verdict(rid, request.form["verdict"])
+        return redirect("/shadow#r" + str(rid))
 
     return app
 
@@ -594,12 +664,24 @@ def start(background=False):
 
     def loop():
         last = 0
+        try:
+            svc.startup_check()
+        except Exception as e:
+            print("[loop] startup check:", e)
         while True:
             try:
                 if time.time() - last >= svc.cfg["policy"]["poll_minutes"] * 60:
-                    svc.poll()
                     last = time.time()
+                    try:
+                        svc.poll()
+                        if svc.source.can_post and not svc.db.count_examples("past"):
+                            svc.learn_from_google()           # first connection: learn how the team writes
+                    except Exception as e:
+                        print("[loop] check failed:", e)
                 svc.post_due()
+                svc.remind_unattended()
+                svc.weekly_digest()
+                svc.beat()
             except Exception as e:
                 print("[loop] error:", e)
             time.sleep(30)

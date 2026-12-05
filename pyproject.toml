@@ -25,6 +25,7 @@ Homepage = "https://github.com/Ennyw/maitre"
 
 [project.scripts]
 maitre = "maitre.server:run"
+maitre-eval = "maitre.evaluate:main"
 
 [project.gui-scripts]
 maitre-app = "maitre.desktop:main"

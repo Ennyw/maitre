@@ -9,6 +9,8 @@
     {% for key,label,icon in tabs %}
     <a class="{{ 'on' if page=='dashboard' and key==tab }} {{ 'hot' if key=='needs_human' and counts.needs_human }}" href="/?tab={{ key }}" title="{{ label }}">{{ ic(icon) }}<span class="lbl">{{ label }}</span>{% if counts[key] %}<span class="ct num">{{ counts[key] }}</span>{% endif %}</a>
     {% endfor %}
+    <a class="{{ 'on' if page=='insights' }}" href="/insights" title="Insights">{{ ic('spark') }}<span class="lbl">Insights</span></a>
+    <a class="{{ 'on' if page=='shadow' }}" href="/shadow" title="Shadow check">{{ ic('list') }}<span class="lbl">Shadow check</span></a>
     <a class="{{ 'on' if page=='import' }}" href="/import" title="Add reviews">{{ ic('plus') }}<span class="lbl">Add reviews</span></a>
     <a class="{{ 'on' if page=='settings' }}" href="/settings" title="Settings">{{ ic('gear') }}<span class="lbl">Settings</span></a>
   </nav>
@@ -19,6 +21,13 @@
       <form method=post action="/toggle"><input type=hidden name=set value="mode:auto"><button class="{{ 'on' if cfg.policy.mode=='auto' }}">Auto safe</button></form>
     </div>
     <p class="hint">{{ 'A person approves every reply.' if cfg.policy.mode=='draft' else 'Clean 4 to 5 star reviews are answered automatically. The rest wait for a person.' }}</p>
+  </div>
+
+  <div class="group"><span>Automation</span>
+    <div class="seg">
+      <form method=post action="/toggle"><input type=hidden name=set value="paused:0"><button class="{{ 'on' if not cfg.policy.paused }}">Running</button></form>
+      <form method=post action="/toggle"><input type=hidden name=set value="paused:1"><button class="live {{ 'on' if cfg.policy.paused }}">Paused</button></form>
+    </div>
   </div>
 
   <div class="group"><span>Google</span>

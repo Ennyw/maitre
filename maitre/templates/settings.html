@@ -99,6 +99,59 @@
   </div>
 </details>
 
+<details class="adv" id="limits">
+  <summary>Limits on automatic replies</summary>
+  <div class="form">
+    <p class="sub" style="margin:0">Extra brakes. People can still approve replies by hand at any time. The Paused switch in the sidebar stops all automatic posting at once.</p>
+    <div class="grid3">
+      <label>Most automatic replies per day<small>0 means no limit</small><input type=number min=0 max=500 name=p_cap value="{{ cfg.policy.daily_post_cap }}"></label>
+      <label>Quiet hours<small>No automatic posting overnight, so replies don't appear at 3am</small>
+        <select name=p_quiet><option value="1" {{ 'selected' if cfg.policy.quiet_hours }}>On</option><option value="0" {{ 'selected' if not cfg.policy.quiet_hours }}>Off</option></select></label>
+      <label>From and until (24-hour clock)<span style="display:flex;gap:8px"><input type=number min=0 max=23 name=p_qs value="{{ cfg.policy.quiet_hours[0] if cfg.policy.quiet_hours else 23 }}"><input type=number min=0 max=23 name=p_qe value="{{ cfg.policy.quiet_hours[1] if cfg.policy.quiet_hours else 7 }}"></span></label>
+    </div>
+  </div>
+</details>
+
+<details class="adv" id="alerts" {{ 'open' if anchor=='alerts' }}>
+  <summary>Alerts</summary>
+  <div class="form">
+    <input type=hidden name=n_form value="1">
+    <p class="sub" style="margin:0">Get told the moment a review needs a person, wherever you will actually see it. Urgent ones (illness, allergy, legal) are sent again if nobody picks them up. You also get a weekly summary on Monday mornings and a warning if Maitre stops checking or has been switched off.</p>
+    <div class="grid3">
+      <label><span><input type=checkbox name=n_email value="1" {{ 'checked' if cfg.notify.email_enabled }}> Email</span>
+        <small>Who to email (separate with commas)</small><input name=n_to value="{{ cfg.notify.to|join(', ') }}" placeholder="manager@yourrestaurant.com"></label>
+      <label><span><input type=checkbox name=n_tg value="1" {{ 'checked' if cfg.notify.telegram_enabled }}> Telegram</span>
+        <small>Chat ID</small><input name=n_chat value="{{ cfg.notify.telegram_chat_id }}" placeholder="e.g. 123456789">
+        <small>Bot token (saved privately)</small><input name=n_tg_token type=password autocomplete=off placeholder="{{ 'saved' if tg_saved else 'paste once' }}"></label>
+      <label><span><input type=checkbox name=n_slack value="1" {{ 'checked' if cfg.notify.slack_enabled }}> Slack</span>
+        <small>Webhook address (saved privately)</small><input name=n_slack_hook type=password autocomplete=off placeholder="{{ 'saved' if slack_saved else 'paste once' }}"></label>
+    </div>
+    <details><summary style="cursor:pointer;color:var(--muted);font-size:13px">Email server and other details</summary>
+    <div class="grid3" style="margin-top:12px">
+      <label>Send from<input name=n_from value="{{ cfg.notify.from }}"></label>
+      <label>Mail server<input name=n_host value="{{ cfg.notify.smtp_host }}"></label>
+      <label>Port<input type=number name=n_port value="{{ cfg.notify.smtp_port }}"></label>
+      <label>Mail username<input name=n_user value="{{ cfg.notify.smtp_user }}"></label>
+      <label>Mail password (saved privately)<input name=n_pass type=password autocomplete=off placeholder="{{ 'saved' if pass_saved else 'paste once' }}"></label>
+      <label>Remind about urgent reviews after (minutes)<input type=number min=5 name=n_remind value="{{ cfg.notify.urgent_reminder_minutes }}"></label>
+    </div>
+    <label style="margin-top:12px">Dead-man's switch address<small>Optional. Paste a ping address from a free service such as healthchecks.io: it emails you if Maitre stops checking in, even if the PC is off.</small><input name=n_beat value="{{ cfg.notify.heartbeat_url }}" placeholder="https://hc-ping.com/..."></label>
+    </details>
+    <div class="acts" style="margin-top:0"><button class="btn" formaction="/settings/test-alert" data-busy="Sending…">Save and send a test alert</button>
+      <button class="btn quiet" formaction="/settings/digest-now" data-busy="Sending…">Send this week's summary now</button></div>
+  </div>
+</details>
+
+<details class="adv" id="voice" {{ 'open' if anchor=='voice' }}>
+  <summary>Your voice</summary>
+  <div class="form">
+    <p class="sub" style="margin:0">Maitre writes better when it has seen how your team really replies. It also learns from every draft you edit before sending. {{ voice_count }} example{{ '' if voice_count == 1 else 's' }} learned so far.</p>
+    {% if g.connected %}<div class="acts" style="margin-top:0"><button class="btn" formaction="/settings/learn-google" formnovalidate data-busy="Reading…">Learn from my past replies on Google</button></div>{% endif %}
+    <label>Or paste some of your best replies<small>Put a blank line between each one</small><textarea name=voice_text rows=6 placeholder="Paste replies you were proud of"></textarea></label>
+    <div class="acts" style="margin-top:0"><button class="btn" formaction="/settings/learn-paste" formnovalidate>Learn from these</button></div>
+  </div>
+</details>
+
 <details class="adv" id="appearance">
   <summary>Appearance</summary>
   <div class="form">

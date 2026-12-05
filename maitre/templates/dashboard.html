@@ -13,6 +13,7 @@
   {% if msg %}<div class="toast" role="status"><span>{{ msg }}</span><button class="x" type="button" aria-label="Dismiss">×</button></div>{% endif %}
 
   {% if ai_warn %}<div class="notice">{{ ic('alert') }}<span><b>The AI isn't connected yet</b>, so drafts will be blank or basic. {{ ai_warn.label }}. <a href="/settings#ai" style="color:inherit;font-weight:650">Fix it in Settings</a></span></div>{% endif %}
+  {% if cfg.policy.paused %}<div class="notice live">{{ ic('alert') }}<span><b>Automation is paused.</b> Nothing will be posted automatically until you press Running. Reviews are still checked and drafted.</span></div>{% endif %}
   {% if can_post and cfg.policy.dry_run %}<div class="notice">{{ ic('alert') }}<span>Test mode: replies are recorded here but <b>nothing is posted to Google</b>.</span></div>
   {% elif can_post %}<div class="notice live">{{ ic('alert') }}<span>Live: approved replies are posted publicly on Google.</span></div>{% endif %}
 
@@ -49,6 +50,8 @@
       <p class="txt {{ 'none' if not r.text }}">{{ r.text or 'Rating only, no written review' }}</p>
       <div class="chips">
         {% if a.sentiment %}<span class="chip {{ 'pos' if 'positive' in a.sentiment else 'neg' if a.sentiment=='negative' else '' }}">{{ a.sentiment.replace('_',' ') }}</span>{% endif %}
+        {% if r.urgent and r.status in ('needs_human','error') %}<span class="chip neg">urgent</span>{% endif %}
+        {% if r.claimed_by %}<span class="chip">{{ r.claimed_by }} is on it</span>{% endif %}
         {% if r.status=='needs_human' and not r.reasons %}<span class="chip pos">looks safe to send</span>{% endif %}
         {% for t in (a.topics or [])[:5] %}<span class="chip">{{ t }}</span>{% endfor %}
       </div>
@@ -69,6 +72,8 @@
           <button class="btn quiet danger sp" formaction="/review/{{ r.id }}/skip" formnovalidate onclick="return confirm('Skip without replying? You can bring it back later.')">Skip</button>
         </div>
       </form>{% if r.error %}<div class="err">{{ r.error }}</div>{% endif %}
+      {% if r.reasons and not r.claimed_by %}<form method=post action="/review/{{ r.id }}/claim" class="acts" style="margin-top:8px" onsubmit="var n=localStorage.getItem('maitre_name')||prompt('Your name, so the team knows who is on it:');if(!n)return false;localStorage.setItem('maitre_name',n);this.name.value=n">
+        <input type=hidden name=name><button class="btn quiet" style="padding:4px 8px;font-size:13px">I'm handling this</button></form>{% endif %}
      {% elif r.status=='auto_scheduled' %}
       <div class="lab"><span class="ai">{{ ic('clock') }}Scheduled reply</span></div>
       <div class="sent">{{ r.final_reply }}</div>

@@ -1,4 +1,5 @@
 """Turns the Settings form into config changes (with validation)."""
+import re
 from .generator import PRESETS
 
 
@@ -55,6 +56,21 @@ def apply_form(cfg, f):
     if kw:  # never let the safety list be saved empty by accident
         pol["always_human_keywords"] = kw
     pol["blocked_in_reply"] = _lines(f.get("p_block"))
+
+    pol["daily_post_cap"] = _int(f.get("p_cap"), pol.get("daily_post_cap", 20), 0, 500)
+    pol["quiet_hours"] = [_int(f.get("p_qs"), 23, 0, 23), _int(f.get("p_qe"), 7, 0, 23)] if f.get("p_quiet") == "1" else None
+    if f.get("n_form"):                       # the alerts section was on the page
+        n = cfg.setdefault("notify", {})
+        n["email_enabled"] = f.get("n_email") == "1"
+        n["telegram_enabled"] = f.get("n_tg") == "1"
+        n["slack_enabled"] = f.get("n_slack") == "1"
+        n["to"] = [x.strip() for x in re.split(r"[,;\s]+",f.get("n_to") or "") if "@" in x]
+        for k, fld in (("from", "n_from"), ("smtp_host", "n_host"), ("smtp_user", "n_user"),
+                       ("telegram_chat_id", "n_chat"), ("heartbeat_url", "n_beat")):
+            if fld in f:
+                n[k] = f[fld].strip()
+        n["smtp_port"] = _int(f.get("n_port"), n.get("smtp_port", 587), 1, 65535)
+        n["urgent_reminder_minutes"] = _int(f.get("n_remind"), n.get("urgent_reminder_minutes", 60), 5, 1440)
 
     b = cfg.setdefault("brand", {})
     for k, fld in (("primary", "b_primary"), ("accent_dark", "b_accent")):

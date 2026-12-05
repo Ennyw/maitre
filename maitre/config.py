@@ -31,13 +31,24 @@ def config_path(path=None):
     return Path(path or os.environ.get("RR_CONFIG") or ROOT / "config.json")
 
 
+def _fill(cfg, defaults):
+    for k, v in defaults.items():
+        if k not in cfg:
+            cfg[k] = v
+        elif isinstance(v, dict) and isinstance(cfg[k], dict):
+            _fill(cfg[k], v)
+
+
 def load(path=None):
     p = config_path(path)
     if not p.exists():                       # first run: start from the bundled defaults
         p.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(DEFAULTS / "config.example.json", p)
     with open(p, encoding="utf-8-sig") as f:      # tolerate the BOM that Notepad adds
-        return json.load(f)
+        cfg = json.load(f)
+    with open(DEFAULTS / "config.example.json", encoding="utf-8-sig") as f:
+        _fill(cfg, json.load(f))                  # settings added in newer versions get their defaults
+    return cfg
 
 
 def save(cfg, path=None):

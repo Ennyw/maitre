@@ -22,6 +22,11 @@ CREATE TABLE IF NOT EXISTS reviews (
   error TEXT,
   first_seen TEXT
 );
+CREATE TABLE IF NOT EXISTS examples (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  kind TEXT,                     -- past (a reply the team wrote) | edit (a draft the team corrected)
+  review_text TEXT, reply TEXT, draft TEXT, created TEXT
+);
 CREATE TABLE IF NOT EXISTS audit (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   ts TEXT, review_id INTEGER, event TEXT, detail TEXT
@@ -39,6 +44,12 @@ class DB:
         self.lock = threading.RLock()
         with self._c() as c:
             c.executescript(SCHEMA)
+            have = {r["name"] for r in c.execute("PRAGMA table_info(reviews)")}
+            for col, typ in (("urgent", "INTEGER DEFAULT 0"), ("alerted_at", "TEXT"), ("reminded_at", "TEXT"),
+                             ("claimed_by", "TEXT"), ("human_reply", "TEXT"), ("would_auto", "INTEGER"),
+                             ("shadow_verdict", "TEXT")):
+                if col not in have:             # upgrade an older database in place
+                    c.execute(f"ALTER TABLE reviews ADD COLUMN {col} {typ}")
 
     def _c(self):
         c = sqlite3.connect(self.path, check_same_thread=False)
@@ -101,6 +112,32 @@ class DB:
             rows = c.execute(
                 "SELECT final_reply FROM reviews WHERE final_reply IS NOT NULL ORDER BY id DESC LIMIT ?", (n,)).fetchall()
         return [r["final_reply"] for r in rows]
+
+    def add_example(self, kind, reply, review_text="", draft=""):
+        with self.lock, self._c() as c:
+            c.execute("INSERT INTO examples (kind, review_text, reply, draft, created) VALUES (?,?,?,?,?)",
+                      (kind, review_text, reply, draft, now()))
+
+    def examples(self, kind, n):
+        with self.lock, self._c() as c:
+            rows = c.execute("SELECT * FROM examples WHERE kind=? ORDER BY id DESC LIMIT ?", (kind, n)).fetchall()
+        return [dict(r) for r in rows]
+
+    def count_examples(self, kind=None):
+        with self.lock, self._c() as c:
+            q, a = ("SELECT COUNT(*) FROM examples WHERE kind=?", (kind,)) if kind else ("SELECT COUNT(*) FROM examples", ())
+            return c.execute(q, a).fetchone()[0]
+
+    def auto_posted_since(self, iso):
+        with self.lock, self._c() as c:
+            return c.execute("SELECT COUNT(*) FROM reviews WHERE posted_by='auto' AND posted_at>=?", (iso,)).fetchone()[0]
+
+    def unattended_urgent(self, before_iso):
+        with self.lock, self._c() as c:
+            rows = c.execute(
+                "SELECT * FROM reviews WHERE status IN ('needs_human','error') AND urgent=1 AND claimed_by IS NULL "
+                "AND reminded_at IS NULL AND alerted_at IS NOT NULL AND alerted_at<=?", (before_iso,)).fetchall()
+        return [self._row(r) for r in rows]
 
     def counts(self):
         with self.lock, self._c() as c:

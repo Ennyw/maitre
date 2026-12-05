@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "_icons.html" import ic %}
+{% block content %}
+  <div class="head">
+    <div><h2>Shadow check</h2><p>Compare what Maitre would write with what your team really wrote, before you let it send anything.</p></div>
+  </div>
+
+  {% if msg %}<div class="toast" role="status"><span>{{ msg }}</span><button class="x" type="button" aria-label="Dismiss">×</button></div>{% endif %}
+
+  <section class="summary" aria-label="Shadow results">
+    <div class="card tile"><small>Reviews drafted</small><b class="num">{{ s.total }}</b><em>{{ s.with_reply }} with your team's own reply to compare</em></div>
+    <div class="card tile"><small>Maitre would send itself</small><b class="num">{{ s.would_auto }}</b><em>of {{ s.total }}; the rest go to a person</em></div>
+    <div class="card tile"><small>You rated "fine to send"</small><b class="num">{{ s.good }}</b><em>{{ s.bad }} rated "would not send"</em></div>
+    <div class="card tile {{ 'alert' if s.auto_bad }}"><small>Auto-sends you'd reject</small><b class="num">{{ s.auto_bad }}</b><em>{{ 'fix these before going live' if s.auto_bad else 'of ' ~ s.auto_good ~ ' auto-sends you rated' }}</em></div>
+  </section>
+  <p class="sub" style="margin-bottom:18px">Rate each draft. When every reply Maitre would send by itself is rated fine, and none is rejected, it is ready to go live.</p>
+
+  {% for r in rows %}
+  <article id="r{{ r.id }}" class="card rv {{ 'flag' if not r.would_auto }}">
+    <div class="pane">
+      <div class="who"><div class="av">{{ (r.reviewer or '?')[0]|upper }}</div>
+        <div><b>{{ r.reviewer or 'Anonymous' }}</b><small>{{ r.created_at|ago }} · {{ r.rating }} stars</small></div></div>
+      <p class="txt {{ 'none' if not r.text }}">{{ r.text or 'Rating only, no written review' }}</p>
+      <div class="chips">
+        {% if r.would_auto %}<span class="chip pos">Maitre would send this itself</span>{% else %}<span class="chip neg">Maitre would hold this for a person</span>{% endif %}
+        {% if r.shadow_verdict == 'good' %}<span class="chip pos">you: fine</span>{% elif r.shadow_verdict == 'bad' %}<span class="chip neg">you: would not send</span>{% endif %}
+      </div>
+      {% if r.reasons and not r.would_auto %}<div class="why"><b>{{ ic('alert') }}Why</b><ul>{% for x in r.reasons|unique %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+    </div>
+    <div class="pane reply">
+      <div class="lab"><span class="ai">{{ ic('spark') }}Maitre's draft</span></div>
+      <div class="sent">{{ r.draft }}</div>
+      <div class="lab" style="margin-top:14px"><span>Your team's reply</span></div>
+      {% if r.human_reply %}<div class="sent">{{ r.human_reply }}</div>
+      {% else %}<form method=post action="/shadow/{{ r.id }}"><textarea name=human_reply rows=3 maxlength=4000 placeholder="Paste what your team replied, if they did" aria-label="Your team's reply"></textarea>
+        <div class="acts"><button class="btn" style="padding:4px 10px;font-size:13px">Save</button></div></form>{% endif %}
+      <form method=post action="/shadow/{{ r.id }}" class="acts" style="margin-top:10px">
+        <button class="btn" name=verdict value=good>{{ ic('check') }}Fine to send</button>
+        <button class="btn quiet danger" name=verdict value=bad>Would not send</button></form>
+    </div>
+  </article>
+  {% else %}
+  <div class="card empty">{{ ic('list') }}<h3>Nothing to compare yet</h3><p>Drafts appear here as reviews come in. Keep Test mode on while you check them.</p></div>
+  {% endfor %}
+{% endblock %}

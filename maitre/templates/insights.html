@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% from "_icons.html" import ic %}
+{% block content %}
+  <div class="head">
+    <div><h2>Insights</h2><p>What guests are saying, week by week, so you can see what is slipping.</p></div>
+  </div>
+
+  {% if not ins.any %}
+  <div class="card empty">{{ ic('spark') }}<h3>Nothing to show yet</h3><p>Once reviews come in, this page shows how ratings and complaints change week by week.</p></div>
+  {% else %}
+  <section class="summary" aria-label="This week">
+    <div class="card tile"><small>Reviews this week</small><b class="num">{{ ins.n_now }}</b><em>last week {{ ins.n_prev }}</em></div>
+    <div class="card tile {{ 'alert' if ins.delta and ins.delta < 0 }}"><small>Average rating</small><b class="num">{{ ins.avg_now if ins.avg_now is not none else '–' }}</b>
+      <em>{% if ins.delta is none %}no comparison yet{% elif ins.delta > 0 %}up {{ ins.delta }} on last week{% elif ins.delta < 0 %}down {{ -ins.delta }} on last week{% else %}same as last week{% endif %}</em></div>
+    <div class="card tile {{ 'alert' if ins.low_now }}"><small>3 stars or less</small><b class="num">{{ ins.low_now }}</b><em>this week</em></div>
+    <div class="card tile"><small>Typical time to reply</small><b class="num">{{ ins.response_hours if ins.response_hours is not none else '–' }}{% if ins.response_hours is not none %}<span style="font-size:16px"> h</span>{% endif %}</b><em>last two weeks</em></div>
+  </section>
+
+  <section class="card sec">
+    <h3>Last 8 weeks</h3>
+    <p class="sub">Week starting Monday. Bars show how many reviews arrived.</p>
+    <table style="width:100%;border-collapse:collapse;font-size:14px">
+      <thead><tr style="text-align:left;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em"><th style="padding:6px 0">Week</th><th>Reviews</th><th></th><th>Average</th><th>3 stars or less</th><th>Needed a person</th></tr></thead>
+      <tbody>{% for w in ins.rows|reverse %}
+        <tr style="border-top:1px solid var(--line)"><td style="padding:9px 0">{{ w.label }}</td><td class="num">{{ w.n }}</td>
+          <td style="width:30%"><div class="track"><div class="fill" style="width:{{ w.pct }}%"></div></div></td>
+          <td class="num">{{ w.avg if w.avg is not none else '–' }}</td>
+          <td class="num" style="{{ 'color:var(--warn);font-weight:650' if w.low }}">{{ w.low }}</td><td class="num">{{ w.needs }}</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <div class="grid2">
+    <section class="card sec">
+      <h3>What guests are unhappy about</h3><p class="sub">This week, against last week.</p>
+      {% for c in ins.complaints %}
+      <p style="display:flex;gap:10px;align-items:center;margin:8px 0"><b style="text-transform:capitalize">{{ c.topic }}</b>
+        <span class="num" style="margin-left:auto;color:var(--muted)">{{ c.now }} (was {{ c.prev }})</span>
+        {% if c.rising %}<span class="chip neg">rising</span>{% endif %}</p>
+      {% else %}<p class="sub">No complaints this week.</p>{% endfor %}
+    </section>
+    <section class="card sec">
+      <h3>What guests praise</h3><p class="sub">This week, against last week.</p>
+      {% for c in ins.praise %}
+      <p style="display:flex;gap:10px;align-items:center;margin:8px 0"><b style="text-transform:capitalize">{{ c.topic }}</b>
+        <span class="num" style="margin-left:auto;color:var(--muted)">{{ c.now }} (was {{ c.prev }})</span></p>
+      {% else %}<p class="sub">Nothing yet this week.</p>{% endfor %}
+    </section>
+  </div>
+  <p class="sub">A summary like this can be sent to you every Monday morning. Turn it on under Settings, Alerts.</p>
+  {% endif %}
+{% endblock %}

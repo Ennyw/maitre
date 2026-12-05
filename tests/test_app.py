@@ -8,6 +8,7 @@ from maitre.server import create_app
 from maitre.service import Service
 
 BASE = config.load(os.path.join(os.path.dirname(__file__), "..", "maitre", "defaults", "config.example.json"))
+BASE["policy"]["quiet_hours"] = None
 os.environ["RR_CONFIG"] = os.path.join(tempfile.mkdtemp(), "cfg.json")
 
 

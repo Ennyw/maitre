@@ -106,9 +106,18 @@ PRESETS = {  # provider -> (base_url, default model, API-key environment variabl
 CLAUDE_MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]
 
 
-def build_user(review, recent_replies):
+def build_user(review, recent_replies, examples=None):
     recent = "\n".join(f"- {r}" for r in recent_replies) or "(none yet)"
+    ex = examples or {}
+    style = ""
+    if ex.get("past"):
+        style += ("How this team really writes replies (match this voice, never copy the wording):\n"
+                  + "\n".join(f"- {p}" for p in ex["past"]) + "\n\n")
+    if ex.get("edits"):
+        style += ("Corrections the team made to earlier drafts (learn from them):\n"
+                  + "\n".join(f"- Draft: {e['draft']}\n  Team's version: {e['reply']}" for e in ex["edits"]) + "\n\n")
     return (
+        style +
         f"Recent replies already posted (do not echo their phrasing):\n{recent}\n\n"
         f"Reviewer display name: {review['reviewer'] or '(unknown)'}\n"
         f"Usable first name: {first_name(review['reviewer']) or '(none)'}\n"
@@ -140,14 +149,14 @@ class ClaudeGenerator:
         self.client = anthropic.Anthropic()  # ANTHROPIC_API_KEY, or `ant auth login` credentials
         self.cfg = cfg
 
-    def generate(self, review, recent_replies):
+    def generate(self, review, recent_replies, examples=None):
         ai = self.cfg["ai"]
         model = ai.get("model") if str(ai.get("model", "")).startswith("claude") else "claude-haiku-5-5"
         resp = self.client.messages.create(
             model=model, max_tokens=2000,
             output_config={"effort": ai.get("effort", "medium")},
             system=build_system(self.cfg),
-            messages=[{"role": "user", "content": build_user(review, recent_replies)}])
+            messages=[{"role": "user", "content": build_user(review, recent_replies, examples)}])
         if resp.stop_reason == "refusal":
             return REFUSED  # a human handles it
         data = parse_json("".join(b.text for b in resp.content if b.type == "text"))
@@ -166,7 +175,7 @@ class OpenAICompatGenerator:
         base, model, keyenv = PRESETS.get(ai["provider"], PRESETS["openai_compatible"])
         return (ai.get("base_url") or base, ai.get("model") or model, ai.get("api_key_env") or keyenv)
 
-    def generate(self, review, recent_replies):
+    def generate(self, review, recent_replies, examples=None):
         import requests
         base, model, keyenv = self._settings()
         if not base or not model:
@@ -176,7 +185,7 @@ class OpenAICompatGenerator:
             raise ValueError(f"API key not found: set the {keyenv} environment variable (or put it in .env)")
         body = {"model": model, "temperature": 0.7, "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": build_system(self.cfg)},
-                             {"role": "user", "content": build_user(review, recent_replies)}]}
+                             {"role": "user", "content": build_user(review, recent_replies, examples)}]}
         last, waits = None, [3, 8, 20]          # seconds to wait after a busy or overloaded server
         for _ in range(6):
             r = requests.post(base.rstrip("/") + "/chat/completions", json=body, headers=headers, timeout=300)
@@ -209,7 +218,7 @@ class OfflineGenerator:
     def __init__(self, cfg):
         self.cfg = cfg
 
-    def generate(self, review, recent_replies):
+    def generate(self, review, recent_replies, examples=None):
         flags = rule_flags(review["rating"], review["text"], self.cfg)
         n = first_name(review["reviewer"])
         pos = (review["rating"] or 0) >= 4

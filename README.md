@@ -36,6 +36,16 @@ automated reply to a complaint does real damage. Maitre handles the volume and k
 </tr>
 </table>
 
+## Built so you can trust it
+
+- **Shadow check.** Keep Test mode on and Maitre drafts but sends nothing. The *Shadow check* page puts each draft beside what your team actually wrote (read from Google automatically, or pasted) so you can rate it. It shows how many replies Maitre would send by itself and how many of those you'd reject. Go live when that number is zero.
+- **Measured safety net.** `maitre-eval` runs 65 labelled reviews (clean praise, illness and allergy claims, legal threats, hidden complaints inside 5-star reviews, questions, other languages, prompt-injection attempts) through the live checks and reports any review that needed a person but would have been sent automatically. The aim is zero. You can test it on your own labelled reviews with `--file`. On the built-in set, Gemini's free tier missed none of 35 and over-escalated none of 30. That is a small set, so treat it as a regression check, not a guarantee.
+- **Alerts where you'll see them.** Email, Telegram or Slack the moment a review needs a person. Urgent ones (illness, allergy, legal, hygiene) are sent again if nobody says "I'm handling this" within an hour.
+- **Brakes.** A Pause switch that stops all automatic posting, a daily cap, and quiet hours so replies never appear at 3am. People can still approve by hand.
+- **Knows when it's broken.** Alerts if checks keep failing or if Maitre was switched off for hours, and an optional dead-man's switch ping (for example healthchecks.io) that tells you if it stops checking in even when the PC is off.
+- **Sounds like your team.** Learns from your past replies on Google (or ones you paste in) and from every draft you edit before sending.
+- **Insights.** Week-by-week reviews, average rating, time to reply, and the topics behind complaints, with rising problems highlighted. The same summary can arrive by message every Monday morning.
+
 ## Install
 
 No repository download needed.

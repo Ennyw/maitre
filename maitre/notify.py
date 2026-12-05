@@ -1,26 +1,65 @@
+"""Alerts to people: email, Telegram and Slack. Never allowed to break review processing."""
 import os
 import smtplib
 from email.message import EmailMessage
 
 
-def notify_human(cfg, review, reasons):
-    n = cfg["notify"]
-    if not n.get("email_enabled"):
-        return
-    try:
-        m = EmailMessage()
-        m["Subject"] = f"[Review needs attention] {review['rating']}★ from {review['reviewer']}"
-        m["From"] = n["from"]
-        m["To"] = ", ".join(n["to"])
-        d = cfg["dashboard"]
-        m.set_content(
-            f"{review['rating']}★ review from {review['reviewer']}:\n\n{review['text']}\n\n"
-            f"Why it was flagged:\n- " + "\n- ".join(reasons) +
-            f"\n\nOpen the dashboard: http://{d['host']}:{d['port']}/")
-        with smtplib.SMTP(n["smtp_host"], n["smtp_port"], timeout=20) as s:
-            s.starttls()
-            if n.get("smtp_user"):
-                s.login(n["smtp_user"], os.environ.get(n["smtp_password_env"], ""))
-            s.send_message(m)
-    except Exception as e:  # notifications must never break processing
-        print("[notify] failed:", e)
+def dashboard_url(cfg):
+    d = cfg["dashboard"]
+    host = "127.0.0.1" if d["host"] in ("0.0.0.0", "::") else d["host"]
+    return cfg.get("notify", {}).get("dashboard_url") or f"http://{host}:{d['port']}/"
+
+
+def channels(cfg):
+    n = cfg.get("notify", {})
+    return [c for c in ("email", "telegram", "slack") if n.get(c + "_enabled")]
+
+
+def send_alert(cfg, subject, body):
+    """Sends to every enabled channel. Returns the list of channels that worked."""
+    import requests
+    n = cfg.get("notify", {})
+    ok = []
+    if n.get("email_enabled"):
+        try:
+            m = EmailMessage()
+            m["Subject"], m["From"], m["To"] = subject, n["from"], ", ".join(n["to"])
+            m.set_content(body)
+            with smtplib.SMTP(n["smtp_host"], n["smtp_port"], timeout=20) as s:
+                s.starttls()
+                if n.get("smtp_user"):
+                    s.login(n["smtp_user"], os.environ.get(n["smtp_password_env"], ""))
+                s.send_message(m)
+            ok.append("email")
+        except Exception as e:
+            print("[notify] email failed:", type(e).__name__)
+    if n.get("telegram_enabled"):
+        try:
+            tok = os.environ.get(n.get("telegram_token_env") or "TELEGRAM_BOT_TOKEN", "")
+            text = (subject + "\n\n" + body)[:4000]
+            r = requests.post(f"https://api.telegram.org/bot{tok}/sendMessage", timeout=20,
+                              json={"chat_id": n.get("telegram_chat_id", ""), "text": text,
+                                    "disable_web_page_preview": True})
+            r.raise_for_status()
+            ok.append("telegram")
+        except Exception as e:
+            print("[notify] telegram failed:", type(e).__name__)   # the URL holds the bot token; never print it
+    if n.get("slack_enabled"):
+        try:
+            hook = os.environ.get(n.get("slack_webhook_env") or "SLACK_WEBHOOK_URL", "")
+            requests.post(hook, json={"text": ("*" + subject + "*\n" + body)[:3900]}, timeout=20).raise_for_status()
+            ok.append("slack")
+        except Exception as e:
+            print("[notify] slack failed:", type(e).__name__)
+    return ok
+
+
+def notify_human(cfg, review, reasons, urgent=False, reminder=False):
+    stars = f"{review['rating']} stars" if review.get("rating") else "Rating only"
+    who = review.get("reviewer") or "a guest"
+    lead = "URGENT, still waiting: " if reminder else ("URGENT: " if urgent else "")
+    subject = f"{lead}Review needs a person: {stars} from {who}"
+    body = (f"{stars} review from {who}:\n\n{review.get('text') or '(no text)'}\n\n"
+            "Why it was flagged:\n- " + "\n- ".join(reasons or ["Needs a person"]) +
+            f"\n\nOpen Maitre: {dashboard_url(cfg)}")
+    return send_alert(cfg, subject, body)

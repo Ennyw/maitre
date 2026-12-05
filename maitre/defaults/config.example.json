@@ -128,7 +128,13 @@
       "sorry you got sick",
       "apologise for the food poisoning"
     ],
-    "max_age_days": 30
+    "max_age_days": 30,
+    "paused": false,
+    "quiet_hours": [
+      23,
+      7
+    ],
+    "daily_post_cap": 20
   },
   "notify": {
     "email_enabled": false,
@@ -139,7 +145,15 @@
     "from": "reviews@example.com",
     "to": [
       "manager@example.com"
-    ]
+    ],
+    "telegram_enabled": false,
+    "telegram_chat_id": "",
+    "telegram_token_env": "TELEGRAM_BOT_TOKEN",
+    "slack_enabled": false,
+    "slack_webhook_env": "SLACK_WEBHOOK_URL",
+    "heartbeat_url": "",
+    "offline_alert_hours": 6,
+    "urgent_reminder_minutes": 60
   },
   "dashboard": {
     "host": "127.0.0.1",
