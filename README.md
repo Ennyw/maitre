@@ -19,13 +19,6 @@ irm https://raw.githubusercontent.com/Ennyw/maitre/main/install.ps1 | iex
 It adds a *Maitre* shortcut to the desktop and makes Maitre start when you log in. Leave the PC on and
 logged in, because Maitre only checks reviews while it is running. Run the same line again to update.
 
-**Docker** (a server, a NAS, or any machine with Docker):
-```
-docker run -d --name maitre -p 8080:8080 -e DASHBOARD_PASSWORD=choose-a-password -v maitre-data:/data --restart unless-stopped ghcr.io/ennyw/maitre
-```
-Open `http://<that machine>:8080`. Settings, keys and reviews live in the `maitre-data` volume, so
-updating is `docker pull ghcr.io/ennyw/maitre` and running the command again.
-
 **pipx** (any computer with Python 3.10+, nothing to clone):
 ```
 pipx install git+https://github.com/Ennyw/maitre
@@ -37,13 +30,13 @@ It opens your browser on `http://127.0.0.1:8080`. Update with `pipx upgrade mait
 `pip install -e .` and `maitre` elsewhere.
 
 The setup guide does the rest. Everything Maitre stores (settings, keys, reviews, the Google sign-in)
-goes in one data folder: `~/.maitre` for pip/pipx, `/data` in Docker, the project folder from a clone.
+goes in one data folder: `~/.maitre` for pip/pipx, the project folder from a clone.
 
 | Variable | What it does |
 |---|---|
 | `DASHBOARD_PASSWORD` | Password for the dashboard (any username). **Required whenever it listens beyond your own computer**; Maitre refuses to start without it. |
 | `MAITRE_HOME` | Use a different data folder. |
-| `MAITRE_HOST`, `MAITRE_PORT` | Listen address and port (default `127.0.0.1:8080`; the Docker image uses `0.0.0.0`). |
+| `MAITRE_HOST`, `MAITRE_PORT` | Listen address and port (default `127.0.0.1:8080`). |
 | `MAITRE_NO_BROWSER` | Don't open a browser tab on start. |
 
 Serving it on the internet? Put it behind HTTPS (a reverse proxy such as Caddy). For Google sign-in on
