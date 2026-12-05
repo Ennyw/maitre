@@ -218,7 +218,7 @@ def create_app(svc: Service):
     def shared():
         return dict(cfg=_ns(svc.cfg), brand=brand_tokens({**BRAND, **{k: v for k, v in svc.cfg.get("brand", {}).items() if k in BRAND}}),
                     product=PRODUCT, tabs=TABS,
-                    counts=counts(), can_post=svc.source.can_post, page="", tab="")
+                    counts=counts(), last_check=svc.last_poll, can_post=svc.source.can_post, page="", tab="")
 
     def go(msg, **kw):
         return redirect(url_for("index", msg=msg, **kw))

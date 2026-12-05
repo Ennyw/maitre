@@ -29,6 +29,7 @@
   </div>
 
 {% endif %}
+  <p class="status" title="Maitre keeps checking for reviews in the background while this computer is on."><span class="dot {{ 'bad' if last_check and not last_check.ok }}"></span>{% if last_check and not last_check.ok %}Last check failed{% elif last_check %}Running · checked {{ last_check.at|ago }}{% else %}Running · first check soon{% endif %}</p>
   <div class="foot">
     <button class="ghost theme" id="theme" type="button" aria-label="Toggle dark mode">{{ ic('moon','moon') }}{{ ic('sun','sun') }}<span>Theme</span></button>
     <button class="ghost collapse" id="collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">{{ ic('chev') }}<span>Collapse</span></button>
