@@ -140,6 +140,151 @@ class GoogleSource:
         r.raise_for_status()
 
 
+class ReputationSource:
+    """Reputation.com REST API (v3): reads reviews, reads and posts responses.
+
+    Needs an API key from the Reputation account manager (kept in the .env file as REPUTATION_API_KEY).
+    An agency key also needs the tenant ID. Docs: https://apidocs.reputation.com/
+    """
+    can_post = True
+    BASE = "https://api.reputation.com/v3"
+    RANGES = [(7, "Last7Days"), (30, "Last30Days"), (60, "Last60Days"), (90, "Last90Days"), (183, "Last6Months")]
+
+    def __init__(self, cfg):
+        import os
+        self.cfg = cfg
+        rp = cfg["source"].get("reputation", {})
+        self.rp = rp
+        self.key = os.environ.get(rp.get("api_key_env") or "REPUTATION_API_KEY", "").strip()
+        if not self.key:
+            raise ValueError("No Reputation API key saved yet")
+        base = (rp.get("base_url") or self.BASE).rstrip("/")
+        if not base.startswith("https://"):
+            raise ValueError("The Reputation address must start with https://")
+        self.base = base
+        self.complete = False
+
+    # -- plumbing ----------------------------------------------------------------
+    def _headers(self):
+        h = {"x-api-key": self.key, "Accept": "application/json"}
+        if self.rp.get("tenant_id"):
+            h["x-tenant-id"] = str(self.rp["tenant_id"]).strip()
+        return h
+
+    def _req(self, method, path, **kw):
+        import requests
+        return requests.request(method, f"{self.base}{path}", headers={**self._headers(), **kw.pop("headers", {})},
+                                timeout=30, **kw)
+
+    def _range(self):
+        days = self.cfg["policy"].get("max_age_days", 30)
+        return next((name for d, name in self.RANGES if days <= d), "Last1Year")
+
+    def _pages(self, limit=200, max_pages=10, **extra):
+        """Yields reviews, following Reputation's paging cursor. Sets self.complete when it reached the end."""
+        from urllib.parse import parse_qs, urlparse
+        params = {"range": self._range(), "limit": limit, "sort": "date:DESC", **extra}
+        if self.rp.get("location_ids"):
+            params["locationID"] = self.rp["location_ids"]
+        if self.rp.get("source_ids"):
+            params["sourceID"] = self.rp["source_ids"]
+        self.complete = False
+        for _ in range(max_pages):
+            r = self._req("GET", "/reviews3", params=params)
+            r.raise_for_status()
+            data = r.json()
+            yield from data.get("reviews") or []
+            nxt = (data.get("paging") or {}).get("next")
+            if not nxt:
+                self.complete = True
+                return
+            token = parse_qs(urlparse(nxt).query).get("offset", [""])[0]   # only the cursor is used, never the URL
+            if not token:
+                return
+            params["offset"] = token
+
+    @staticmethod
+    def _text(rv):
+        title, body = (rv.get("commentTitle") or "").strip(), (rv.get("comment") or "").strip()
+        return f"{title}. {body}" if title and body else title or body
+
+    @staticmethod
+    def _rating(rv):
+        if rv.get("rating") is not None:
+            return int(round(float(rv["rating"])))
+        if rv.get("normalizedRating") is not None:
+            return int(round(float(rv["normalizedRating"]) * 5))
+        return None
+
+    # -- the source interface ------------------------------------------------------
+    def fetch_unreplied(self):
+        out = []
+        for rv in self._pages():
+            if rv.get("hasResponses") or rv.get("published") is False or rv.get("canRespond") is False:
+                continue                                    # answered, hidden, or can't be answered here
+            rating = self._rating(rv)
+            if rating is None:
+                continue
+            out.append(dict(source_id=rv["id"], reviewer=(rv.get("reviewer") or {}).get("name", ""),
+                            rating=rating, text=self._text(rv), created_at=rv.get("date", "")))
+        return out
+
+    def _responses(self, source_id):
+        r = self._req("GET", f"/reviews3/{source_id}/responses", params={"limit": 25})
+        if r.status_code == 404:
+            return None
+        r.raise_for_status()
+        data = r.json()
+        items = data if isinstance(data, list) else data.get("responses") or []
+        return [x for x in items if isinstance(x, dict) and (x.get("comment") or "").strip()]
+
+    def get_reply(self, source_id):
+        items = self._responses(source_id)
+        return items[0]["comment"] if items else None
+
+    def has_reply(self, source_id):
+        items = self._responses(source_id)
+        return items is None or bool(items)                 # gone, or someone already answered: do not post
+
+    def fetch_replied(self, limit=50):
+        out = []
+        for rv in self._pages(limit=min(limit, 50), max_pages=1):
+            if not rv.get("hasResponses"):
+                continue
+            reply = self.get_reply(rv["id"])
+            if reply:
+                out.append(dict(rating=self._rating(rv), text=self._text(rv), reply=reply))
+            if len(out) >= 20:
+                break
+        return out
+
+    def post_reply(self, source_id, text):
+        name = (self.rp.get("responder_name") or "").strip() or f"{self.cfg['restaurant']['name']} team"
+        r = self._req("POST", f"/reviews3/{source_id}/respond", json={"name": name, "comment": text},
+                      headers={"Content-Type": "application/json"})
+        r.raise_for_status()
+
+    def test(self):
+        """(ok, message) for the Settings page: can we log in, and what do we see?"""
+        try:
+            r = self._req("GET", "/reviews3", params={"range": "Last30Days", "limit": 5})
+        except Exception as e:
+            return False, f"Could not reach Reputation: {type(e).__name__}"
+        if r.status_code == 401:
+            return False, "Reputation rejected the API key (401). Check it was copied in full."
+        if r.status_code == 403:
+            return False, "The key is valid but not allowed to read reviews (403). Ask your account manager to enable it."
+        if r.status_code == 404:
+            return False, "Reputation could not find that tenant or location (404). Check the tenant ID."
+        if r.status_code == 429:
+            return False, "Too many requests just now (429). Try again in a minute."
+        if not r.ok:
+            return False, f"Reputation returned an error ({r.status_code})."
+        reviews = r.json().get("reviews") or []
+        sources = sorted({x.get("sourceID") for x in reviews if x.get("sourceID")})
+        return True, (f"Connected. Found {len(reviews)} recent review(s)" + (f" from {', '.join(sources)}" if sources else "") + ".")
+
+
 class ManualSource:
     """No Google API needed. Staff add reviews by hand (or paste a batch); the app drafts and
     triages them, and staff copy the approved reply into Google themselves."""
@@ -166,6 +311,11 @@ def make_source(cfg):
         try:
             return GoogleSource(cfg)
         except Exception:          # not signed in yet: stay usable in assisted mode
+            return ManualSource(cfg)
+    if t == "reputation":
+        try:
+            return ReputationSource(cfg)
+        except Exception:          # no key saved yet: stay usable in assisted mode
             return ManualSource(cfg)
     if t == "file":
         return FileSource(cfg)

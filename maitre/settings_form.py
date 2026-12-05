@@ -45,6 +45,17 @@ def apply_form(cfg, f):
     src["google"]["account_id"] = f.get("g_account", src["google"]["account_id"]).strip()
     src["google"]["location_id"] = f.get("g_location", src["google"]["location_id"]).strip()
 
+    if f.get("rp_form"):                      # the Reputation section was on the page
+        rp = src.setdefault("reputation", {})
+        for k, fld in (("tenant_id", "rp_tenant"), ("location_ids", "rp_locations"), ("source_ids", "rp_sources"),
+                       ("responder_name", "rp_name")):
+            if fld in f:
+                rp[k] = re.sub(r"\s+", "", f[fld]) if k != "responder_name" else f[fld].strip()
+        if f.get("rp_use") == "1":
+            src["type"] = "reputation"
+        elif src["type"] == "reputation":
+            src["type"] = "manual"
+
     pol["auto_max_rating_floor"] = _int(f.get("p_floor"), pol["auto_max_rating_floor"], 1, 5)
     pol["max_age_days"] = _int(f.get("p_age"), pol.get("max_age_days", 30), 1)
     pol["poll_minutes"] = _int(f.get("p_poll"), pol["poll_minutes"], 1)

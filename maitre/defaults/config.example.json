@@ -26,6 +26,13 @@
       "client_secret_file": "client_secret.json",
       "token_file": "google_token.json"
     },
+    "reputation": {
+      "api_key_env": "REPUTATION_API_KEY",
+      "tenant_id": "",
+      "location_ids": "",
+      "source_ids": "GOOGLE_PLACES",
+      "responder_name": ""
+    },
     "google_reply_url": "https://business.google.com/reviews",
     "file": "sample_reviews.json"
   },

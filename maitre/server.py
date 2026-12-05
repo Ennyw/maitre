@@ -33,6 +33,7 @@ PROVIDERS = [("claude", "Claude (best quality, pay per use)"), ("local", "Ollama
              ("openai_compatible", "Other OpenAI-style server"), ("offline", "No AI (simple templates)")]
 SOURCES = [("manual", "I add reviews myself (no Google API needed)"),
            ("google", "Google Business Profile API (automatic)"),
+           ("reputation", "Reputation.com API (automatic)"),
            ("file", "Test file"), ("mock", "Demo reviews")]
 
 PRODUCT = "Maitre"
@@ -548,7 +549,8 @@ def create_app(svc: Service):
                                ai_status=_ns(ai_health(svc.cfg)), upd=_ns(_updater_view()), voice_count=svc.db.count_examples(),
                                tg_saved=bool(os.environ.get("TELEGRAM_BOT_TOKEN")),
                                slack_saved=bool(os.environ.get("SLACK_WEBHOOK_URL")),
-                               pass_saved=bool(os.environ.get("SMTP_PASSWORD")))
+                               pass_saved=bool(os.environ.get("SMTP_PASSWORD")),
+                               rp_saved=bool(os.environ.get("REPUTATION_API_KEY")))
 
     @app.get("/settings")
     def settings():
@@ -557,7 +559,7 @@ def create_app(svc: Service):
     def save_form():
         apply_form(svc.cfg, request.form)
         for field, env in (("n_tg_token", "TELEGRAM_BOT_TOKEN"), ("n_slack_hook", "SLACK_WEBHOOK_URL"),
-                           ("n_pass", "SMTP_PASSWORD")):
+                           ("n_pass", "SMTP_PASSWORD"), ("rp_key", "REPUTATION_API_KEY")):
             set_key(env, request.form.get(field, ""))     # secrets go to .env, never config.json
         cfgmod.save(svc.cfg)
         svc.rebuild()
@@ -590,6 +592,16 @@ def create_app(svc: Service):
         sent = send_alert(svc.cfg, "Maitre test alert", "If you can read this, alerts are working.")
         return settings_page("Test alert sent to: " + ", ".join(sent) if sent else
                              "No alert could be sent. Turn on a channel and check its details.", anchor="alerts")
+
+    @app.post("/settings/test-reputation")
+    def settings_test_reputation():
+        from .sources import ReputationSource
+        save_form()
+        try:
+            ok, text = ReputationSource(svc.cfg).test()
+        except ValueError as e:
+            ok, text = False, str(e)
+        return settings_page(("Saved. " if ok else "Saved, but: ") + text, anchor="reputation")
 
     @app.post("/settings/digest-now")
     def settings_digest_now():
