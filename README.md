@@ -63,7 +63,7 @@ No repository download needed.
 
 **What you will need.** Maitre does not come with its own AI or review access, so setup takes a little technical comfort (the software is free, the keys are yours to get):
 - **An AI key** from a provider you choose (see *Choosing the AI*). Some offer a free key, which is theirs to give, not Maitre's.
-- **A way to read your reviews.** Either a Google Business Profile API key (a one-off setup in Google Cloud, with Google approving access), or a Reputation API key (usually from your Reputation account manager), or no key at all by importing a CSV export.
+- **A way to read your reviews.** A Google Business Profile API key (a one-off setup in Google Cloud, with Google approving access), or no key at all by importing a CSV export. An advanced option for businesses that already have a Reputation account is described further down.
 
 **Windows app** (recommended). Download `Maitre-Setup.exe` with the button above, or from the [latest release](https://github.com/Ennyw/maitre/releases/latest) and run it.
 No admin rights needed. Maitre lives in the system tray by the clock, starts at login and keeps checking for
@@ -134,8 +134,8 @@ New installs start in test mode: replies are drafted and logged but not posted u
 Maitre labels each review with the site it came from (a small tag on the card) and tells the AI where the reply will appear.
 How a site gets in depends on what that site allows:
 
-- **Through Reputation.** Leave *Review sites* blank in Settings and every site your Reputation account covers (TripAdvisor, Facebook and others) comes through. Replies go back through Reputation, which only works for sites where Reputation lets you answer.
 - **By file.** Export reviews from any tool that has a *Site* column and import the file. Maitre drafts replies, which you copy back to the site yourself.
+- **Advanced: a Reputation account.** If your own business already has one, an option in Settings can read the sites it covers. Read *Before you connect Reputation* below first.
 - **Directly.** TripAdvisor, Facebook and most review sites do not offer an open way for a small business to read and answer reviews from software, so Maitre does not connect to them directly. Google does, and Maitre uses it.
 ## Terms of use
 
@@ -143,7 +143,7 @@ The first time Maitre opens, and again whenever the wording changes, it asks the
 
 ## Your account
 
-After agreeing to the terms, the first person to open Maitre creates an account (a name, an optional email and a password). It lives on that computer only: the password is stored as a salted hash in `account.json` in the Maitre data folder, nothing is sent anywhere, and five wrong passwords in five minutes pauses sign-in. You can change the password or sign out from *Account* in the menu. If it is forgotten there is no email reset, because nothing is online: close Maitre, delete `account.json`, and make a new account. Reviews and settings are kept.
+After agreeing to the terms, the first person to open Maitre creates an account (a name, an optional email and a password). It lives on that computer only: the password is stored as a salted hash in `account.json` in the Maitre data folder, nothing is sent anywhere, and five wrong passwords in five minutes pauses sign-in. You can change the password or sign out from *Account* in the menu. If it is forgotten there is no email reset, because nothing is online: on the sign-in page choose *Forgotten your password*, type RESET, and make a new account. Reviews and settings are kept.
 
 This is one login per computer, not a shared cloud account. It keeps other people at the same PC out of the dashboard; it is not a way to manage several users.
 
