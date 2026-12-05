@@ -23,7 +23,7 @@
       <thead><tr style="text-align:left;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em"><th style="padding:6px 0">Week</th><th>Reviews</th><th></th><th>Average</th><th>3 stars or less</th><th>Needed a person</th></tr></thead>
       <tbody>{% for w in ins.rows|reverse %}
         <tr style="border-top:1px solid var(--line)"><td style="padding:9px 0">{{ w.label }}</td><td class="num">{{ w.n }}</td>
-          <td style="width:30%"><div class="track"><div class="fill" style="width:{{ w.pct }}%"></div></div></td>
+          <td style="width:30%"><div style="height:8px;border-radius:4px;background:var(--line)"><div style="height:8px;border-radius:4px;background:var(--ink);width:{{ w.pct }}%"></div></div></td>
           <td class="num">{{ w.avg if w.avg is not none else '–' }}</td>
           <td class="num" style="{{ 'color:var(--warn);font-weight:650' if w.low }}">{{ w.low }}</td><td class="num">{{ w.needs }}</td></tr>{% endfor %}
       </tbody>
