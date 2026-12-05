@@ -60,6 +60,11 @@ class DB:
         with self.lock, self._c() as c:
             return c.execute("SELECT 1 FROM reviews WHERE source_id=?", (source_id,)).fetchone() is not None
 
+    def by_source(self, source_id):
+        with self.lock, self._c() as c:
+            r = c.execute("SELECT * FROM reviews WHERE source_id=?", (source_id,)).fetchone()
+        return self._row(r) if r else None
+
     def insert(self, **f):
         f.setdefault("first_seen", now())
         for k in ("reasons", "analysis"):

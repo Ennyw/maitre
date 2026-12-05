@@ -13,6 +13,7 @@ from flask import Flask, Response, redirect, render_template, request, url_for
 
 from . import config as cfgmod
 from . import google_auth as gauth
+from . import importer
 from .envfile import set_key
 from .generator import CLAUDE_MODELS, PRESETS, friendly_error
 from .service import Service
@@ -340,7 +341,19 @@ def create_app(svc: Service):
     # ---- add reviews (assisted mode) -------------------------------------------
     @app.get("/import")
     def import_page():
-        return render_template("import.html", page="import", msg=request.args.get("msg"))
+        return render_template("import.html", page="import", msg=request.args.get("msg"), inbox=str(cfgmod.ROOT / "inbox"))
+
+    @app.post("/import/file")
+    def import_file():
+        from . import importer
+        f = request.files.get("file")
+        if not f or not f.filename:
+            return redirect(url_for("import_page", msg="Choose a CSV file first."))
+        try:
+            n = importer.import_bytes(svc, f.read())
+        except Exception as e:
+            return redirect(url_for("import_page", msg=f"Could not read that file: {e}"))
+        return go(importer.summary(n) + ".")
 
     @app.post("/import")
     def import_one():
@@ -679,6 +692,7 @@ def start(background=False):
         sys.stdout = sys.stderr = open(cfgmod.ROOT / "maitre.log", "a", encoding="utf-8", buffering=1)
         os.environ["MAITRE_NO_BROWSER"] = "1"
     svc = Service(cfg, db_path=str(cfgmod.ROOT / "reviews.db"))
+    (cfgmod.ROOT / "inbox").mkdir(exist_ok=True)
 
     def loop():
         last = 0
@@ -696,6 +710,8 @@ def start(background=False):
                             svc.learn_from_google()           # first connection: learn how the team writes
                     except Exception as e:
                         print("[loop] check failed:", e)
+                for name, note in importer.scan_inbox(svc, cfgmod.ROOT / "inbox"):
+                    print(f"[inbox] {name}: {note}")
                 svc.post_due()
                 svc.remind_unattended()
                 svc.weekly_digest()
