@@ -142,6 +142,19 @@
   </div>
 </details>
 
+<details class="adv" id="updates" {{ 'open' if anchor=='updates' }}>
+  <summary>Updates</summary>
+  <div class="form">
+    <input type=hidden name=u_form value="1">
+    <p class="sub" style="margin:0">Maitre {{ upd.version }}{% if upd.status %}. {{ upd.status }}{% endif %}.</p>
+    {% if upd.packaged %}
+    <label><span><input type=checkbox name=u_auto value="1" {{ 'checked' if cfg.updates.auto }}> Install updates automatically</span>
+      <small>New versions are downloaded, checked, and installed while the window is closed. Each one waits a day after release first, so a faulty one can be pulled. Your settings and reviews are never touched.</small></label>
+    {% else %}<p class="sub" style="margin:0">This copy is not the Windows app, so it doesn't update itself. Update with <code>pipx upgrade maitre</code> or download the latest release.</p>{% endif %}
+    <div class="acts" style="margin-top:0"><button class="btn" formaction="/settings/check-update" data-busy="Checking…">Check for updates now</button></div>
+  </div>
+</details>
+
 <details class="adv" id="voice" {{ 'open' if anchor=='voice' }}>
   <summary>Your voice</summary>
   <div class="form">

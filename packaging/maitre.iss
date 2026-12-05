@@ -35,6 +35,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 Filename: "{app}\Maitre.exe"; Description: "Open Maitre"; Flags: nowait postinstall skipifsilent
+; an automatic update runs silently: start the tray app again, hidden
+Filename: "{app}\Maitre.exe"; Parameters: "--hidden"; Flags: nowait; Check: WizardSilent
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM Maitre.exe"; Flags: runhidden; RunOnceId: "StopMaitre"

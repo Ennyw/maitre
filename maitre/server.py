@@ -152,6 +152,11 @@ def ai_health(cfg):
 SHOW_HOOK = None   # set by the desktop app: brings its window to the front
 
 
+def _updater_view():
+    from . import updater
+    return dict(version=updater.__version__, status=updater.STATE["status"], packaged=updater.is_packaged())
+
+
 def create_app(svc: Service):
     app = Flask(__name__)
 
@@ -527,7 +532,7 @@ def create_app(svc: Service):
         return render_template("settings.html", page="settings", msg=msg, test_result=test, anchor=anchor, tones=TONES,
                                tone_now=tone_key(svc.cfg["restaurant"]["tone"]),
                                providers=PROVIDERS, sources=SOURCES, claude_models=CLAUDE_MODELS, g=g_state(),
-                               ai_status=_ns(ai_health(svc.cfg)), voice_count=svc.db.count_examples(),
+                               ai_status=_ns(ai_health(svc.cfg)), upd=_ns(_updater_view()), voice_count=svc.db.count_examples(),
                                tg_saved=bool(os.environ.get("TELEGRAM_BOT_TOKEN")),
                                slack_saved=bool(os.environ.get("SLACK_WEBHOOK_URL")),
                                pass_saved=bool(os.environ.get("SMTP_PASSWORD")))
@@ -594,6 +599,19 @@ def create_app(svc: Service):
             return settings_page("Couldn't read your replies: " + friendly_error(e), anchor="voice")
         return settings_page(f"Learned from {n} of your replies on Google." if n else
                              "No new replies found to learn from.", anchor="voice")
+
+    @app.post("/settings/check-update")
+    def settings_check_update():
+        from . import updater
+        save_form()
+        rel = updater.check()
+        if updater.STATE["error"]:
+            return settings_page("Couldn't check for updates. Is the internet connection working?", anchor="updates")
+        if rel:
+            return settings_page(f"Version {rel['version']} is available. " + (
+                "It installs by itself shortly." if updater.is_packaged() and svc.cfg.get("updates", {}).get("auto", True)
+                else "Download it from the releases page."), anchor="updates")
+        return settings_page("Maitre is up to date.", anchor="updates")
 
     @app.post("/review/<int:rid>/claim")
     def claim(rid):

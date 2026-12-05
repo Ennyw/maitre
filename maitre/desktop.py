@@ -119,6 +119,7 @@ def main():
 
     import subprocess
     import pystray
+    from . import updater
 
     win = {"p": None}
 
@@ -152,12 +153,39 @@ def main():
             return "Running, first check soon"
         return "Last check failed" if not p.get("ok") else f"Running, checked {srv.ago(p['at'])}"
 
+    def window_open():
+        p = win["p"]
+        return bool(p and p.poll() is None)
+
+    def update_cycle(icon, notify_result=False):
+        before = updater.STATE["status"]
+        msg = updater.run_once(svc.cfg, window_open())
+        if notify_result or (msg != before and msg.startswith(("Installing", "Update could not"))):
+            icon.notify(msg, NAME)
+
+    def check_updates(icon, item):
+        threading.Thread(target=update_cycle, args=(icon, True), daemon=True).start()
+
+    def update_loop(icon):
+        time.sleep(120)                    # let the app settle first
+        while True:
+            try:
+                update_cycle(icon)
+            except Exception as e:
+                print("[update] error:", type(e).__name__)
+            waiting = "when you close the window" in updater.STATE["status"]
+            time.sleep(600 if waiting else 6 * 3600)
+
     tray = pystray.Icon(NAME, _icon_image(), NAME, menu=pystray.Menu(
         pystray.MenuItem("Open Maitre", show, default=True),
         pystray.MenuItem("Check reviews now", check_now),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem(status, None, enabled=False),
         pystray.MenuItem("Start with Windows", toggle_autostart, checked=lambda item: autostart_enabled()),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem(lambda item: f"Version {updater.__version__}: {updater.STATE['status'] or 'not checked yet'}",
+                         None, enabled=False),
+        pystray.MenuItem("Check for updates now", check_updates),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Quit Maitre", quit_app),
     ))
@@ -182,7 +210,11 @@ def main():
 
     if not hidden:
         show()
-    tray.run(setup=lambda icon: threading.Thread(target=watch, args=(icon,), daemon=True).start())   # blocks until Quit
+    def start_threads(icon):
+        threading.Thread(target=watch, args=(icon,), daemon=True).start()
+        if updater.is_packaged():
+            threading.Thread(target=update_loop, args=(icon,), daemon=True).start()
+    tray.run(setup=start_threads)   # blocks until Quit
     os._exit(0)
 
 

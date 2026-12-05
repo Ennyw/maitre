@@ -160,5 +160,9 @@
     "port": 8080,
     "password_env": "DASHBOARD_PASSWORD"
   },
-  "onboarded": false
+  "onboarded": false,
+  "updates": {
+    "auto": true,
+    "delay_hours": 24
+  }
 }

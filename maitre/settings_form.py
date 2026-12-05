@@ -72,6 +72,9 @@ def apply_form(cfg, f):
         n["smtp_port"] = _int(f.get("n_port"), n.get("smtp_port", 587), 1, 65535)
         n["urgent_reminder_minutes"] = _int(f.get("n_remind"), n.get("urgent_reminder_minutes", 60), 5, 1440)
 
+    if f.get("u_form"):
+        cfg.setdefault("updates", {})["auto"] = f.get("u_auto") == "1"
+
     b = cfg.setdefault("brand", {})
     for k, fld in (("primary", "b_primary"), ("accent_dark", "b_accent")):
         v = f.get(fld, "")
