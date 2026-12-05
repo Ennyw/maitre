@@ -18,6 +18,8 @@
       <span class="st {{ '' if ai_status.ok else 'warn' }}">{{ ai_status.label }}</span></button>
     <button type="button" class="tile-btn" data-go="reviews"><span class="ico">{{ ic('inbox') }}</span><b>Google reviews</b>
       <span class="st {{ '' if g.connected else 'warn' }}">{{ 'Connected' if g.connected else 'Not connected' }}</span></button>
+    <button type="button" class="tile-btn" data-go="reputation"><span class="ico">{{ ic('refresh') }}</span><b>Reputation.com</b>
+      <span class="st {{ '' if cfg.source.type == 'reputation' else 'warn' }}">{{ ('Connected' ~ ('' if cfg.source.reputation.allow_posting else ', read-only')) if cfg.source.type == 'reputation' else 'Not connected' }}</span></button>
     <button type="button" class="tile-btn" data-go="alerts"><span class="ico">{{ ic('alert') }}</span><b>Alerts</b>
       <span class="st">{{ 'On' if (cfg.notify.email_enabled or cfg.notify.telegram_enabled or cfg.notify.slack_enabled) else 'Not set up yet' }}</span></button>
     <button type="button" class="tile-btn" data-go="voice"><span class="ico">{{ ic('user') }}</span><b>Your voice</b>
@@ -31,8 +33,6 @@
       <span class="st">Auto-reply at {{ cfg.policy.auto_max_rating_floor }} stars and up</span></button>
     <button type="button" class="tile-btn" data-go="limits"><span class="ico">{{ ic('clock') }}</span><b>Limits on automatic replies</b>
       <span class="st">{{ ('Up to ' ~ cfg.policy.daily_post_cap ~ ' a day') if cfg.policy.daily_post_cap else 'No daily limit' }}</span></button>
-    <button type="button" class="tile-btn" data-go="reputation"><span class="ico">{{ ic('refresh') }}</span><b>Reputation.com</b>
-      <span class="st">{{ 'In use' if cfg.source.type == 'reputation' else 'Off' }}</span></button>
     <button type="button" class="tile-btn" data-go="updates"><span class="ico">{{ ic('refresh') }}</span><b>Updates</b>
       <span class="st">Version {{ upd.version }}</span></button>
   </div>
