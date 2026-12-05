@@ -16,10 +16,8 @@
       <span class="st">{{ cfg.restaurant.name }}{% if cfg.restaurant.location %}, {{ cfg.restaurant.location }}{% endif %}</span></button>
     <button type="button" class="tile-btn" data-go="ai"><span class="ico">{{ ic('spark') }}</span><b>The AI</b>
       <span class="st {{ '' if ai_status.ok else 'warn' }}">{{ ai_status.label }}</span></button>
-    <button type="button" class="tile-btn" data-go="reviews"><span class="ico">{{ ic('inbox') }}</span><b>Google reviews</b>
-      <span class="st {{ '' if g.connected else 'warn' }}">{{ 'Connected' if g.connected else 'Not connected' }}</span></button>
-    <button type="button" class="tile-btn" data-go="reputation"><span class="ico">{{ ic('refresh') }}</span><b>Reputation.com</b>
-      <span class="st {{ '' if cfg.source.type == 'reputation' else 'warn' }}">{{ ('Connected' ~ ('' if cfg.source.reputation.allow_posting else ', read-only')) if cfg.source.type == 'reputation' else 'Not connected' }}</span></button>
+    <button type="button" class="tile-btn" data-go="connections"><span class="ico">{{ ic('inbox') }}</span><b>Connections</b>
+      <span class="st {{ '' if (g.connected or cfg.source.type == 'reputation') else 'warn' }}">Google: {{ 'connected' if g.connected else 'not connected' }}<br>Reputation: {{ 'connected' if cfg.source.type == 'reputation' else 'not connected' }}</span></button>
     <button type="button" class="tile-btn" data-go="alerts"><span class="ico">{{ ic('alert') }}</span><b>Alerts</b>
       <span class="st">{{ 'On' if (cfg.notify.email_enabled or cfg.notify.telegram_enabled or cfg.notify.slack_enabled) else 'Not set up yet' }}</span></button>
     <button type="button" class="tile-btn" data-go="voice"><span class="ico">{{ ic('user') }}</span><b>Your voice</b>
@@ -85,6 +83,18 @@
     </div>
     <label class="chk" style="margin-top:12px"><input type=checkbox name=ai_trust value=1 {{ 'checked' if cfg.ai.trust_for_auto }}>Let non-Claude models reply automatically (not recommended)</label>
   </details>
+</section>
+
+<section class="card sec" id="connections" data-sec="connections">
+  <h3>Connections</h3><p class="sub">Where Maitre gets your reviews from. Use one, or both.</p>
+  <div class="tiles" style="margin:14px 0 0">
+    <button type="button" class="tile-btn" data-go="reviews"><span class="ico">{{ ic('inbox') }}</span><b>Google</b>
+      <span class="st {{ '' if g.connected else 'warn' }}">{{ 'Connected' if g.connected else 'Not connected' }}</span>
+      <span class="st">Your own Google Business Profile.</span></button>
+    <button type="button" class="tile-btn" data-go="reputation"><span class="ico">{{ ic('refresh') }}</span><b>Reputation.com</b>
+      <span class="st {{ '' if cfg.source.type == 'reputation' else 'warn' }}">{{ ('Connected' ~ ('' if cfg.source.reputation.allow_posting else ', read-only')) if cfg.source.type == 'reputation' else 'Not connected' }}</span>
+      <span class="st">For businesses that use a Reputation account, including TripAdvisor and other sites it covers.</span></button>
+  </div>
 </section>
 
 <details class="adv" id="reputation" data-sec="reputation" {{ 'open' if cfg.source.type == 'reputation' or anchor == 'reputation' }}>
@@ -238,14 +248,15 @@
   var meta=document.getElementById('settings-start');
   form.classList.add('js-tabs');
   function show(id){
-    var found=ids.indexOf(id)>-1;
+    var found=ids.indexOf(id)>-1; cur=found?id:''; back.textContent=(parent[cur]?'← Connections':'← All settings');
     secs.forEach(function(s){var on=found&&s.dataset.sec===id; s.classList.toggle('show',on); if(on&&s.tagName==='DETAILS') s.open=true;});
     tiles.style.display=found?'none':''; back.style.display=found?'':'none'; bar.style.display=found?'':'none';
     try{ if(found) sessionStorage.setItem('maitre-sec',id); else sessionStorage.removeItem('maitre-sec'); }catch(e){}
     window.scrollTo(0,0);
   }
-  tiles.addEventListener('click',function(e){var b=e.target.closest('[data-go]'); if(b){history.replaceState(null,'','#'+b.dataset.go); show(b.dataset.go);}});
-  back.addEventListener('click',function(){history.replaceState(null,'',location.pathname); show('');});
+  form.addEventListener('click',function(e){var b=e.target.closest('[data-go]'); if(b){history.replaceState(null,'','#'+b.dataset.go); show(b.dataset.go);}});
+  var parent={reviews:'connections',reputation:'connections'}, cur='';
+  back.addEventListener('click',function(){var to=parent[cur]||''; history.replaceState(null,'',to?'#'+to:location.pathname); show(to);});
   var last=''; try{ last=sessionStorage.getItem('maitre-sec')||''; }catch(e){}
   show(meta.dataset.anchor || location.hash.slice(1) || (meta.dataset.msg ? last : ''));
 })();

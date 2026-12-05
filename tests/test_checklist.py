@@ -36,7 +36,7 @@ class T(unittest.TestCase):
     def test_settings_opens_on_tiles_and_every_section_is_reachable(self):
         _, cl = client()
         page = cl.get("/settings").get_data(as_text=True)
-        for sec in ("restaurant", "ai", "reviews", "alerts", "voice", "appearance", "safety", "limits", "reputation", "updates"):
+        for sec in ("restaurant", "ai", "connections", "reviews", "alerts", "voice", "appearance", "safety", "limits", "reputation", "updates"):
             self.assertIn(f'data-go="{sec}"', page)
             self.assertIn(f'data-sec="{sec}"', page)
 
