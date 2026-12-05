@@ -225,8 +225,6 @@ def create_app(svc: Service):
         _h["v"] = None
 
     def checklist():
-        if svc.cfg.get("checklist_dismissed"):
-            return None
         h = health()
         contact = svc.cfg["restaurant"].get("contact_for_complaints", "")
         contact_ok = bool(contact.strip()) and "example.com" not in contact and "add the real" not in contact.lower()
@@ -242,7 +240,9 @@ def create_app(svc: Service):
         done = sum(i["done"] for i in items)
         if done == len(items):
             return None
-        return dict(items=items, done=done, total=len(items), pct=round(100 * done / len(items)))
+        nxt = next(i for i in items if not i["done"])
+        return dict(items=items, done=done, total=len(items), pct=round(100 * done / len(items)),
+                    collapsed=bool(svc.cfg.get("checklist_dismissed")), next=nxt)
 
     def run_ai_test():
         sample = dict(reviewer="Hannah B", rating=5, text="Lovely roast and the salad bar was brilliant. Tim looked after us really well.")
@@ -320,7 +320,14 @@ def create_app(svc: Service):
 
     @app.post("/checklist/hide")
     def checklist_hide():
+        """Tucks the steps away, but a slim reminder stays until every step is done."""
         svc.cfg["checklist_dismissed"] = True
+        cfgmod.save(svc.cfg)
+        return redirect(url_for("index"))
+
+    @app.post("/checklist/show")
+    def checklist_show():
+        svc.cfg["checklist_dismissed"] = False
         cfgmod.save(svc.cfg)
         return redirect(url_for("index"))
 

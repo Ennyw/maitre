@@ -2,7 +2,7 @@
 {% from "_icons.html" import ic %}
 {% block content %}
 <div class="head"><div><h2>Settings</h2><p>Change how replies sound, which AI writes them and what needs your attention.</p></div>
-  <div class="sp"><a class="btn quiet" href="/welcome/1">Run the setup guide again</a></div></div>
+  <div class="sp"><a class="btn quiet" href="/welcome/1">Run the setup guide again</a><form method=post action="/checklist/show" style="display:inline"><button class="btn quiet">Show the setup checklist</button></form></div></div>
 {% if msg %}<div class="toast" role="status"><span>{{ msg }}</span><button class="x" type="button" aria-label="Dismiss">×</button></div>{% endif %}
 
 <form method=post action="/settings/save" class="form">

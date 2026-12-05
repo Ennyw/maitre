@@ -17,7 +17,12 @@
   {% if can_post and cfg.policy.dry_run %}<div class="notice">{{ ic('alert') }}<span>Test mode: replies are recorded here but <b>nothing is posted to Google</b>.</span></div>
   {% elif can_post %}<div class="notice live">{{ ic('alert') }}<span>Live: approved replies are posted publicly on Google.</span></div>{% endif %}
 
-  {% if checklist %}
+  {% if checklist and checklist.collapsed %}
+  <section class="card check slim" aria-label="Finish setting up">
+    <span><b>{{ checklist.total - checklist.done }} setup step{{ 's' if checklist.total - checklist.done != 1 }} left.</b> Next: <a href="{{ checklist.next.href }}">{{ checklist.next.title }}</a></span>
+    <form method=post action="/checklist/show"><button class="btn quiet" style="padding:4px 8px;font-size:13px">Show steps</button></form>
+  </section>
+  {% elif checklist %}
   <section class="card check" aria-label="Finish setting up">
     <header><h3>Finish setting up</h3><div class="meter" role="img" aria-label="{{ checklist.done }} of {{ checklist.total }} done"><i style="width:{{ checklist.pct }}%"></i></div>
       <span class="mut num" style="color:var(--muted);font-size:13px">{{ checklist.done }} of {{ checklist.total }}</span>
