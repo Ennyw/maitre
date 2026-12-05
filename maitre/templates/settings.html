@@ -17,7 +17,7 @@
     <button type="button" class="tile-btn" data-go="ai"><span class="ico">{{ ic('spark') }}</span><b>The AI</b>
       <span class="st {{ '' if ai_status.ok else 'warn' }}">{{ ai_status.label }}</span></button>
     <button type="button" class="tile-btn" data-go="connections"><span class="ico">{{ ic('inbox') }}</span><b>Connections</b>
-      <span class="st {{ '' if (g.connected or cfg.source.type == 'reputation') else 'warn' }}">Google: {{ 'connected' if g.connected else 'not connected' }}<br>Reputation: {{ 'connected' if cfg.source.type == 'reputation' else 'not connected' }}</span></button>
+      <span class="st">Connect Google Business and Reputation</span></button>
     <button type="button" class="tile-btn" data-go="alerts"><span class="ico">{{ ic('alert') }}</span><b>Alerts</b>
       <span class="st">{{ 'On' if (cfg.notify.email_enabled or cfg.notify.telegram_enabled or cfg.notify.slack_enabled) else 'Not set up yet' }}</span></button>
     <button type="button" class="tile-btn" data-go="voice"><span class="ico">{{ ic('user') }}</span><b>Your voice</b>
