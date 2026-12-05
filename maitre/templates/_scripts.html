@@ -35,6 +35,14 @@
   /* scroll to the review that was just added or changed */
   var f=$('.rv.focus');if(f){f.scrollIntoView({block:'center'})}
 
+
+  /* chart tooltips (hover and keyboard focus) */
+  var tip=$('#tip');
+  if(tip){var show=function(g){var d=g.getAttribute('data-tip').split('|');tip.textContent='';var b=document.createElement('b');b.textContent=d[0];tip.appendChild(b);tip.appendChild(document.createTextNode(d[1]));tip.hidden=false;
+      var r=g.getBoundingClientRect();tip.style.left=Math.min(innerWidth-200,Math.max(8,r.left+r.width/2-70))+'px';tip.style.top=(r.top-tip.offsetHeight-8)+'px'};
+    $$('.pt').forEach(function(g){g.addEventListener('mouseenter',function(){show(g)});g.addEventListener('focus',function(){show(g)});
+      g.addEventListener('mouseleave',function(){tip.hidden=true});g.addEventListener('blur',function(){tip.hidden=true})})}
+
   /* theme and sidebar (only on pages that have them) */
   var r=document.documentElement, th=$('#theme');
   if(th)th.addEventListener('click',function(){

@@ -77,4 +77,35 @@ details.adv[open]>summary::after{content:"–"}
 details.adv>div{padding:0 22px 22px}
 .savebar{position:sticky;bottom:0;margin:0 -36px -90px;padding:14px 36px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;z-index:4}
 @media (max-width:700px){.opts.two,.tones{grid-template-columns:1fr}.wiz-card{padding:24px 20px}.savebar{margin:0 -16px -70px;padding:12px 16px}}
+
+/* ---------- polish: depth, motion, charts ---------- */
+.card{transition:box-shadow .2s,border-color .2s}
+.tile:hover,.dist:hover{border-color:var(--line2)}
+.rv:hover{box-shadow:0 1px 2px rgba(0,0,0,.06),0 18px 40px -18px rgba(0,0,0,.28)}
+.btn.pri{box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 1px 2px rgba(0,0,0,.25)}
+.btn:active{transform:translateY(1px)}
+.head h2{font-size:34px}
+.nav a.on{box-shadow:inset 3px 0 0 var(--accent)}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.work>*{animation:rise .42s cubic-bezier(.2,.7,.2,1) both}
+.work>*:nth-child(2){animation-delay:.04s}.work>*:nth-child(3){animation-delay:.08s}.work>*:nth-child(4){animation-delay:.12s}
+.work>*:nth-child(5){animation-delay:.16s}.work>*:nth-child(n+6){animation-delay:.2s}
+@media (prefers-reduced-motion:reduce){.work>*{animation:none}.rv:hover{transform:none}}
+.plot{width:100%;height:auto;display:block;overflow:visible}
+.plot .grid{stroke:var(--line);stroke-width:1}
+.plot .ax{fill:var(--muted);font-size:10.5px}
+.plot .bar{fill:var(--accent);opacity:.55;transition:opacity .15s}
+.plot .bar.now{opacity:1}
+.plot .pt:hover .bar,.plot .pt:focus .bar{opacity:1}
+.plot .hit{fill:transparent}
+.plot .line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.plot .dot{fill:var(--accent);stroke:var(--surface);stroke-width:2}
+.plot .dot.low{fill:var(--warn)}
+.plot .pt{outline:none}.plot .pt:focus-visible .dot,.plot .pt:focus-visible .bar{stroke:var(--ink);stroke-width:2}
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 11px;border-radius:8px;font-size:12.5px;line-height:1.4;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.tip b{display:block}
+.tbl summary{cursor:pointer;font-weight:650;color:var(--muted)}
+.tbl table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+.tbl th{text-align:left;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.06em;padding:6px 0}
+.tbl td{padding:9px 0;border-top:1px solid var(--line)}.tbl td.warn{color:var(--warn);font-weight:650}
 </style>
