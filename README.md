@@ -10,7 +10,7 @@ Drafts replies in your restaurant's voice, answers the easy ones, and puts anyth
 
 [![tests](https://github.com/Ennyw/maitre/actions/workflows/ci.yml/badge.svg)](https://github.com/Ennyw/maitre/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-black)
-![license](https://img.shields.io/badge/license-MIT-black)
+![license](https://img.shields.io/badge/license-PolyForm%20Internal%20Use-black)
 
 <img src="docs/img/dashboard.png" alt="The Maitre dashboard: reviews on the left of each card, a drafted reply on the right" width="900">
 
@@ -195,5 +195,12 @@ The space is young. Worth a look: [FrostSue/g-comment-telegram-bot](https://gith
 Approve from your phone (Telegram or email links), a browser helper for one-click paste into Google,
 several locations in one dashboard, reply-quality feedback ("this was edited") to improve drafts.
 
-## License
-MIT
+## Licence
+Maitre is **source-available, free to use** under the [PolyForm Internal Use License 1.0.0](LICENSE).
+
+- You can use it, and change it for your own use, for the internal operations of your own business.
+- You cannot give it to others, resell it, or run it as a service for other businesses.
+- It is not an "open source" licence in the strict sense, because it limits who it is for.
+- Versions released before this change (up to v0.2.7) were published under the MIT licence, and keep those terms.
+
+Want to use it some other way, for example for several client businesses? Open an issue and ask.

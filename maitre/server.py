@@ -200,7 +200,7 @@ def create_app(svc: Service):
     def account_gate():
         """After the terms: create an account on first use, and sign in after that."""
         if not svc.cfg.get("require_account", True) or request.path.startswith(
-                ("/terms", "/static", "/_show", "/account/create", "/account/login")):
+                ("/terms", "/static", "/_show", "/account/create", "/account/login", "/account/reset")):
             return
         if not account.exists():
             return redirect("/account/create")
@@ -547,6 +547,19 @@ def create_app(svc: Service):
                 signed_in(request.form.get("stay") == "1")
                 return redirect(url_for("index"))
         return render_template("account.html", mode="login", msg=msg, who=(account.load() or {}).get("name", ""), page="account")
+
+    @app.post("/account/reset")
+    def account_reset():
+        """Forgotten password: remove the account (reviews and settings stay) and start a new one."""
+        if request.form.get("confirm", "").strip().upper() == "RESET":
+            try:
+                account.path().unlink()
+            except FileNotFoundError:
+                pass
+            account.reset_lockout()
+            session.clear()
+            return redirect("/account/create")
+        return redirect("/account/login")
 
     @app.get("/account")
     def account_page():

@@ -33,7 +33,13 @@
       <label class="chk" style="margin-top:16px"><input type=checkbox name=stay value=1 checked>Keep me signed in on this computer for 30 days</label>
       <div class="acts"><button class="btn pri">Sign in</button></div>
     </form>
-    <p class="mut" style="color:var(--muted);font-size:13px;margin-top:22px">Forgotten it? Nothing is stored online, so it cannot be emailed to you. Close Maitre, delete the file <b>account.json</b> from the Maitre data folder, and open it again to make a new account. Your reviews and settings are kept.</p>
+    <details style="margin-top:22px;color:var(--muted);font-size:13px"><summary style="cursor:pointer">Forgotten your password, or not your account?</summary>
+      <p>Nothing is stored online, so it cannot be emailed to you. You can remove this account and create a new one. Your reviews and settings are kept.</p>
+      <form method=post action="/account/reset">
+        <label class="fld">Type <b>RESET</b> to confirm<input name=confirm autocomplete=off></label>
+        <div class="acts"><button class="btn">Remove account and start again</button></div>
+      </form>
+    </details>
 
     {% else %}
     <h2>Your account</h2>

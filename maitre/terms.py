@@ -1,7 +1,7 @@
 """The terms a person agrees to before using Maitre. Change TERMS_VERSION whenever the wording changes
 so everyone is asked to agree again. This is a plain-English draft: have a solicitor review it before relying on it."""
 
-TERMS_VERSION = "2"
+TERMS_VERSION = "3"
 
 TERMS = [
     ("What this is",
@@ -29,8 +29,10 @@ TERMS = [
      "which shows GitHub your internet address like any website visit. You are the one who decides what personal "
      "data is processed and why."),
     ("Maitre's licence",
-     "The Maitre source code is also published under the licence in the LICENSE file. These terms are about how you may "
-     "use the app and your accounts and do not take away any right that licence gives you over the code itself."),
+     "The Maitre code is made available under the PolyForm Internal Use License 1.0.0 (the LICENSE file). That licence "
+     "lets you use it, and change it for your own use, for the internal operations of your own business, and does not let "
+     "you give it to others. These terms add to it and do not replace it. If the two ever conflict, the stricter one "
+     "applies."),
     ("No liability",
      "To the fullest extent the law allows, the author of Maitre is not liable for any loss or damage arising from its "
      "use. That includes replies that are wrong, unsuitable or published by mistake, missed or delayed reviews, "

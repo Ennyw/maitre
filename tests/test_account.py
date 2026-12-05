@@ -77,6 +77,17 @@ class T(unittest.TestCase):
         self.assertEqual(cl.post("/account/login", data={"password": "correct horse"}).status_code, 302)
         self.assertEqual(cl.get("/settings").status_code, 200)
 
+    def test_forgotten_password_can_be_reset_to_a_new_account(self):
+        _, cl = client()
+        cl.post("/account/create", data=GOOD)
+        cl.post("/account/logout")
+        cl.post("/account/reset", data={"confirm": "nope"})
+        self.assertTrue(account.exists())
+        r = cl.post("/account/reset", data={"confirm": "reset"})
+        self.assertEqual(r.headers["Location"], "/account/create")
+        self.assertFalse(account.exists())
+        self.assertEqual(cl.get("/account/create").status_code, 200)
+
     def test_too_many_wrong_passwords_pauses_sign_in(self):
         _, cl = client()
         cl.post("/account/create", data=GOOD)
