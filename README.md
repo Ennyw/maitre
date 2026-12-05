@@ -40,7 +40,12 @@ automated reply to a complaint does real damage. Maitre handles the volume and k
 
 No repository download needed.
 
-**Windows PC** (easiest; installs Python if missing, no admin rights, no git). Paste into PowerShell:
+**Windows app** (recommended). Download `Maitre-Setup.exe` from the [latest release](https://github.com/Ennyw/maitre/releases/latest) and run it.
+No admin rights needed. Maitre lives in the system tray by the clock, starts at login and keeps checking for
+reviews in the background; click the tray icon to open the window, or right-click it for *Check reviews now* and *Quit*.
+Windows may show a "Windows protected your PC" screen because the app is not code-signed yet: click *More info*, then *Run anyway*.
+
+**Windows PowerShell installer** (no app, runs in the background without a tray icon; installs Python if missing, no admin rights, no git):
 ```
 irm https://raw.githubusercontent.com/Ennyw/maitre/main/install.ps1 | iex
 ```

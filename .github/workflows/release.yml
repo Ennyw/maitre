@@ -1,0 +1,31 @@
+name: windows app
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install . pywebview pystray pillow pyinstaller
+      - run: pyinstaller --noconfirm --distpath dist --workpath build packaging/maitre.spec
+      - name: Build installer
+        shell: pwsh
+        run: |
+          $v = if ("${{ github.ref_name }}" -match '^v(.+)$') { $Matches[1] } else { "0.0.0" }
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" packaging\maitre.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Maitre-Setup
+          path: dist/Maitre-Setup.exe
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/Maitre-Setup.exe

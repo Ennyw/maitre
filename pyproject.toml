@@ -17,11 +17,17 @@ dependencies = [
   "google-auth-oauthlib>=1.2",
 ]
 
+[project.optional-dependencies]
+app = ["pywebview>=5", "pystray>=0.19", "pillow>=10"]
+
 [project.urls]
 Homepage = "https://github.com/Ennyw/maitre"
 
 [project.scripts]
 maitre = "maitre.server:run"
+
+[project.gui-scripts]
+maitre-app = "maitre.desktop:main"
 
 [tool.setuptools]
 packages = ["maitre"]

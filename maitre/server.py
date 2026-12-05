@@ -562,7 +562,10 @@ def load_dotenv(path):
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 
-def run():
+def start(background=False):
+    """Set everything up and return (server, url, service). With background=False the caller
+    just calls server.serve_forever(); the desktop app runs it on a thread instead."""
+    from werkzeug.serving import make_server
     load_dotenv(cfgmod.ROOT / ".env")
     cfg = cfgmod.load()
     cfgmod.ROOT.mkdir(parents=True, exist_ok=True)
@@ -573,10 +576,10 @@ def run():
     if host not in LOCAL_HOSTS and not os.environ.get(pw_env):
         raise SystemExit(f"Refusing to listen on {host} without a password: anyone on the network could approve "
                          f"replies. Set {pw_env} and start again.")
-    svc = Service(cfg, db_path=str(cfgmod.ROOT / "reviews.db"))
-    if sys.stdout is None:  # started windowless (pythonw): log to a file, never pop up a browser
+    if sys.stdout is None:  # started windowless: log to a file
         sys.stdout = sys.stderr = open(cfgmod.ROOT / "maitre.log", "a", encoding="utf-8", buffering=1)
         os.environ["MAITRE_NO_BROWSER"] = "1"
+    svc = Service(cfg, db_path=str(cfgmod.ROOT / "reviews.db"))
 
     def loop():
         last = 0
@@ -590,10 +593,16 @@ def run():
                 print("[loop] error:", e)
             time.sleep(30)
 
+    server = make_server(host, port, create_app(svc), threaded=True)   # fails fast if the port is taken
     threading.Thread(target=loop, daemon=True).start()
     url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{port}"
     print(f"{PRODUCT} running at {url}   (data folder: {cfgmod.ROOT})")
-    if host in LOCAL_HOSTS and not os.environ.get("MAITRE_NO_BROWSER"):
+    return server, url, svc
+
+
+def run():
+    server, url, _ = start()
+    if url.startswith(("http://127.0.0.1", "http://localhost")) and not os.environ.get("MAITRE_NO_BROWSER"):
         import webbrowser
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
-    create_app(svc).run(host=host, port=port, debug=False)
+    server.serve_forever()

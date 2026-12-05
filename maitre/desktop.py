@@ -1,0 +1,139 @@
+"""Maitre as a desktop app: a tray icon by the clock plus a window, with the review checker
+running in the background. Closing the window hides it; Quit in the tray menu stops everything.
+
+    maitre-app            show the window
+    maitre-app --hidden   start in the tray only (used at login)
+"""
+import os
+import sys
+import threading
+import webbrowser
+
+from . import config as cfgmod
+
+
+NAME = "Maitre"
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+
+
+def _already_running():
+    """True if another copy owns the app mutex (Windows). Keeps one tray icon per user."""
+    if os.name != "nt":
+        return False
+    import ctypes
+    ctypes.windll.kernel32.CreateMutexW(None, False, "Local\\MaitreDesktop")
+    return ctypes.windll.kernel32.GetLastError() == 183       # ERROR_ALREADY_EXISTS
+
+
+def _launch_command():
+    exe = sys.executable
+    if getattr(sys, "frozen", False):
+        return f'"{exe}" --hidden'
+    return f'"{exe.replace("python.exe", "pythonw.exe")}" -m maitre.desktop --hidden'
+
+
+def autostart_enabled():
+    if os.name != "nt":
+        return False
+    import winreg
+    try:
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
+            winreg.QueryValueEx(k, NAME)
+            return True
+    except OSError:
+        return False
+
+
+def set_autostart(on):
+    if os.name != "nt":
+        return
+    import winreg
+    with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
+        if on:
+            winreg.SetValueEx(k, NAME, 0, winreg.REG_SZ, _launch_command())
+        else:
+            try:
+                winreg.DeleteValue(k, NAME)
+            except OSError:
+                pass
+
+
+def _icon_image():
+    from PIL import Image
+    return Image.open(cfgmod.DEFAULTS / "maitre.ico").convert("RGBA")
+
+
+def main():
+    hidden = "--hidden" in sys.argv
+    if _already_running():
+        # Another copy is running; just bring the dashboard up in the browser.
+        if not hidden:
+            webbrowser.open(f"http://127.0.0.1:{os.environ.get('MAITRE_PORT') or 8080}")
+        return
+
+    from . import server as srv
+    try:
+        server, url, svc = srv.start()
+    except OSError as e:
+        print("Could not start:", e)
+        webbrowser.open(f"http://127.0.0.1:{os.environ.get('MAITRE_PORT') or 8080}")
+        return
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    import pystray
+    import webview
+
+    state = {"quit": False}
+    window = webview.create_window(NAME, url, width=1280, height=860, min_size=(900, 600), hidden=hidden)
+
+    def on_closing():
+        if state["quit"]:
+            return True
+        window.hide()                 # keep running in the tray
+        return False
+    window.events.closing += on_closing
+
+    def show(*_):
+        window.show()
+        try:
+            window.restore()
+        except Exception:
+            pass
+
+    def check_now(*_):
+        threading.Thread(target=svc.poll, daemon=True).start()
+
+    def toggle_autostart(icon, item):
+        set_autostart(not autostart_enabled())
+
+    def quit_app(icon, item):
+        state["quit"] = True
+        icon.stop()
+        try:
+            server.shutdown()
+        except Exception:
+            pass
+        window.destroy()
+
+    def status(item):
+        p = svc.last_poll
+        if not p:
+            return "Running, first check soon"
+        return "Last check failed" if not p.get("ok") else f"Running, checked {srv.ago(p['at'])}"
+
+    tray = pystray.Icon(NAME, _icon_image(), NAME, menu=pystray.Menu(
+        pystray.MenuItem("Open Maitre", show, default=True),
+        pystray.MenuItem("Check reviews now", check_now),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem(status, None, enabled=False),
+        pystray.MenuItem("Start with Windows", toggle_autostart, checked=lambda item: autostart_enabled()),
+        pystray.Menu.SEPARATOR,
+        pystray.MenuItem("Quit Maitre", quit_app),
+    ))
+    tray.run_detached()
+    webview.start()                    # blocks until the window is destroyed (Quit)
+    os._exit(0)
+
+
+if __name__ == "__main__":
+    main()
