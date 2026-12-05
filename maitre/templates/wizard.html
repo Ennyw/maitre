@@ -24,9 +24,9 @@
 
     {% if step == 1 %}
     <h2>Welcome to {{ product }}</h2>
-    <p class="lead">Your Google reviews, answered in your restaurant's own voice. Setup takes about three minutes.</p>
+    <p class="lead">Your Google reviews, answered in your restaurant's own voice. You will need an AI key of your own.</p>
     <ol class="how">
-      <li><span class="n">1</span><div><b>Sign in with Google</b><span>Your reviews arrive by themselves. No copying and pasting.</span></div></li>
+      <li><span class="n">1</span><div><b>Connect your reviews</b><span>With a Google Business or Reputation key, or by importing a file. This step is a little technical.</span></div></li>
       <li><span class="n">2</span><div><b>Replies write themselves</b><span>Each one mentions what the guest actually said and sounds like you, not a template.</span></div></li>
       <li><span class="n">3</span><div><b>Only the tricky ones reach you</b><span>Happy reviews are answered automatically. Low ratings, illness, allergies and complaints wait for a person.</span></div></li>
     </ol>
@@ -57,13 +57,13 @@
 
     {% elif step == 3 %}
     <h2>Choose the AI that writes replies</h2>
-    <p class="lead">You can change this any time in Settings. Not sure? Gemini has a generous free tier.</p>
+    <p class="lead">You can change this any time in Settings. Maitre has no AI of its own: you use a key from a provider you choose. Some, like Gemini, offer a free key.</p>
     {% set cur = prov if prov in ('claude', 'gemini', 'groq', 'local') else 'later' %}
     <form method=post action="/welcome/3" class="form" id="aiform">
       <div class="opts">
-        <label class="opt"><input type=radio name=ai_choice value=gemini {{ 'checked' if cur == 'gemini' }}><span class="box"><b>Google Gemini <span class="pill">Free tier</span></b><small>A free daily allowance that comfortably covers a restaurant's reviews. Reviews pass through Google.</small></span></label>
+        <label class="opt"><input type=radio name=ai_choice value=gemini {{ 'checked' if cur == 'gemini' }}><span class="box"><b>Google Gemini <span class="pill">Free key available</span></b><small>Google offers a free daily allowance on its own keys, which usually covers a restaurant's reviews. Reviews pass through Google.</small></span></label>
         <label class="opt"><input type=radio name=ai_choice value=claude {{ 'checked' if cur == 'claude' }}><span class="box"><b>Claude <span class="pill">Best replies</span></b><small>Costs a fraction of a penny per reply. Needs a key from an Anthropic account.</small></span></label>
-        <label class="opt"><input type=radio name=ai_choice value=groq {{ 'checked' if cur == 'groq' }}><span class="box"><b>Groq <span class="pill">Free tier</span></b><small>Fast, with a free daily allowance. Reviews pass through that company.</small></span></label>
+        <label class="opt"><input type=radio name=ai_choice value=groq {{ 'checked' if cur == 'groq' }}><span class="box"><b>Groq <span class="pill">Free key available</span></b><small>Fast, with a free daily allowance. Reviews pass through that company.</small></span></label>
         <label class="opt"><input type=radio name=ai_choice value=local {{ 'checked' if cur == 'local' }}><span class="box"><b>On this computer <span class="pill">Private</span></b><small>Runs with Ollama. Nothing leaves your PC. Needs a one-off download.</small></span></label>
         <label class="opt"><input type=radio name=ai_choice value=later {{ 'checked' if cur == 'later' }}><span class="box"><b>I'll set this up later</b><small>You can still add reviews and write the replies yourself.</small></span></label>
       </div>
@@ -153,7 +153,7 @@
     <div class="help" style="margin-top:0">
       <ol style="list-style:none;padding:0;display:grid;gap:6px">
         <li><b>{{ r.name }}</b>{% if r.location %}, {{ r.location }}{% endif %}</li>
-        <li>AI: <b>{{ {'claude': 'Claude', 'groq': 'Groq (free)', 'gemini': 'Gemini (free)', 'local': 'Ollama on this PC', 'offline': 'Not connected yet'}.get(prov, prov) }}</b></li>
+        <li>AI: <b>{{ {'claude': 'Claude', 'groq': 'Groq', 'gemini': 'Gemini', 'local': 'Ollama on this PC', 'offline': 'Not connected yet'}.get(prov, prov) }}</b></li>
         <li>Reviews: <b>{{ 'Google, ' ~ ('replying automatically' if cfg.policy.mode == 'auto' else 'you approve each reply') ~ (' (test mode)' if cfg.policy.dry_run else '') if g.connected else 'Pasted in by you' }}</b></li>
       </ol>
     </div>

@@ -33,7 +33,7 @@ automated reply to a complaint does real damage. Maitre handles the volume and k
 | **Triage in code, not in the model** | Low ratings, illness, allergy, hygiene, legal or refund wording, questions, non-English reviews, prompt-injection attempts and risky drafts always go to a person. |
 | **Newest, unreplied first** | Only reviews nobody has answered are handled, and Maitre re-checks just before posting so it can never overwrite a reply. |
 | **Safe by default** | A person approves every reply, and a test mode keeps anything from posting until you switch it on. |
-| **Free to run** | Works with Google Gemini's free tier, Claude, Groq, or a model on your own PC. No subscription. |
+| **Free software, your own AI** | Maitre itself costs nothing: no subscription, no per-review fee, no account with us, and your reviews and replies stay on your PC. It runs on an AI key you supply (Gemini, Claude, Groq, a model on your own PC, or any OpenAI-style server). Some providers give a free key, others charge a fraction of a penny per reply. That bill, if any, is theirs. |
 | **White-label** | Black and white out of the box. Pick two colours in Settings and the whole interface follows. Light and dark mode included. |
 
 ## Screenshots
@@ -60,6 +60,10 @@ automated reply to a complaint does real damage. Maitre handles the volume and k
 No repository download needed.
 
 [![Download for Windows](https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-Maitre--Setup.exe-111111?style=for-the-badge)](https://github.com/Ennyw/maitre/releases/latest/download/Maitre-Setup.exe)
+
+**What you will need.** Maitre does not come with its own AI or review access, so setup takes a little technical comfort (the software is free, the keys are yours to get):
+- **An AI key** from a provider you choose (see *Choosing the AI*). Some offer a free key, which is theirs to give, not Maitre's.
+- **A way to read your reviews.** Either a Google Business Profile API key (a one-off setup in Google Cloud, with Google approving access), or a Reputation API key (usually from your Reputation account manager), or no key at all by importing a CSV export.
 
 **Windows app** (recommended). Download `Maitre-Setup.exe` with the button above, or from the [latest release](https://github.com/Ennyw/maitre/releases/latest) and run it.
 No admin rights needed. Maitre lives in the system tray by the clock, starts at login and keeps checking for
@@ -126,6 +130,8 @@ New installs start in test mode: replies are drafted and logged but not posted u
 *Post replies to Google for real*.
 
 ## Choosing the AI (Settings > AI)
+
+Maitre does not include an AI. You bring your own key from whichever provider you prefer. Costs below are what that provider charges, not Maitre.
 | Option | Cost | Notes |
 |---|---|---|
 | Google Gemini (default, `gemini-flash-lite-latest`) | free tier, no card | Key from aistudio.google.com/app/apikey. Reviews are sent to Google. |
