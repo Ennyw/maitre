@@ -1,16 +1,44 @@
+<div align="center">
+
 # Maitre
 
-Replies to your restaurant's Google reviews in your own voice, and makes sure a person sees
-anything that needs one. Self-hosted, works in light and dark mode, and runs with a paid AI,
-a free cloud AI, or a free model on your own PC.
+**An AI reply desk for Google reviews.**
+Drafts replies in your restaurant's voice, answers the easy ones, and puts anything sensitive in front of a person.
 
-- **Drafts replies** that mention what the guest actually said, never sound like a template, and avoid repeating recent replies.
-- **Triage in code, not in the model.** Low ratings, illness, allergy, hygiene, legal or refund wording, questions, non-English reviews, prompt-injection attempts and risky drafts always go to a person.
-- **Two ways to work.** Assisted mode (copy, paste, done) needs no Google approval. The Google Business Profile API mode fetches and posts automatically.
-- **Safe by default.** A person approves every reply, and a test mode keeps anything from posting until you switch it on.
-- **White-label.** Black and white out of the box. Choose two colours in Settings and the whole interface follows.
+[![tests](https://github.com/Ennyw/maitre/actions/workflows/ci.yml/badge.svg)](https://github.com/Ennyw/maitre/actions/workflows/ci.yml)
+![python](https://img.shields.io/badge/python-3.10%2B-black)
+![license](https://img.shields.io/badge/license-MIT-black)
 
-## Run it (no repository download needed)
+<img src="docs/img/dashboard.png" alt="The Maitre dashboard: reviews on the left of each card, a drafted reply on the right" width="900">
+
+</div>
+
+## Why Maitre
+
+Answering reviews matters for local search and for guests, but it is slow, repetitive work, and a bad
+automated reply to a complaint does real damage. Maitre handles the volume and keeps people in charge of the risk.
+
+| | |
+|---|---|
+| **Sounds like you** | Replies mention what the guest actually said, follow your tone and facts, and avoid repeating recent wording. |
+| **Triage in code, not in the model** | Low ratings, illness, allergy, hygiene, legal or refund wording, questions, non-English reviews, prompt-injection attempts and risky drafts always go to a person. |
+| **Newest, unreplied first** | Only reviews nobody has answered are handled, and Maitre re-checks just before posting so it can never overwrite a reply. |
+| **Safe by default** | A person approves every reply, and a test mode keeps anything from posting until you switch it on. |
+| **Free to run** | Works with Google Gemini's free tier, Claude, Groq, or a model on your own PC. No subscription. |
+| **White-label** | Black and white out of the box. Pick two colours in Settings and the whole interface follows. Light and dark mode included. |
+
+## Screenshots
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/setup.png" alt="Setup guide"><br><sub><b>A six-step setup guide.</b> Restaurant details, tone presets with sample replies, AI choice and test, how reviews arrive.</sub></td>
+<td width="50%"><img src="docs/img/settings.png" alt="Settings"><br><sub><b>Everything adjustable in Settings.</b> Tone, sensitive wording, automation rules and colours.</sub></td>
+</tr>
+</table>
+
+## Install
+
+No repository download needed.
 
 **Windows PC** (easiest; installs Python if missing, no admin rights, no git). Paste into PowerShell:
 ```
