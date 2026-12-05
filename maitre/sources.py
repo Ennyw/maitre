@@ -46,7 +46,7 @@ class GoogleSource:
     """Google Business Profile API (v4 reviews endpoints).
 
     Needs: approved Business Profile API access for your GCP project, an OAuth desktop
-    client (client_secret.json) and a one-off `python -m app.google_setup` sign-in by a
+    client (client_secret.json) and a sign-in by a
     Business Profile owner/manager.
     """
     BASE = "https://mybusiness.googleapis.com/v4"
@@ -163,7 +163,12 @@ class FileSource(MockSource):
 
     def __init__(self, cfg):
         import json
-        with open(cfg["source"]["file"], encoding="utf-8") as f:
+        from pathlib import Path
+        from .config import DEFAULTS, ROOT
+        f = Path(cfg["source"]["file"])
+        if not f.is_absolute():            # data folder first, then the sample that ships with the package
+            f = next((p for p in (ROOT / f, Path.cwd() / f, DEFAULTS / f.name) if p.exists()), DEFAULTS / f.name)
+        with open(f, encoding="utf-8") as f:
             self.reviews_raw = json.load(f)
         self.replied = {}
 

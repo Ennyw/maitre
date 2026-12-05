@@ -1,12 +1,12 @@
 import os, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import config
-from app.service import Service
-from app.sources import MockSource
-from app.triage import rule_flags, validate_reply
+from maitre import config
+from maitre.service import Service
+from maitre.sources import MockSource
+from maitre.triage import rule_flags, validate_reply
 
-CFG = config.load(os.path.join(os.path.dirname(__file__), "..", "config.example.json"))
+CFG = config.load(os.path.join(os.path.dirname(__file__), "..", "maitre", "defaults", "config.example.json"))
 
 
 class StubAI:

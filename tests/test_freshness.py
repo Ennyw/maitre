@@ -6,13 +6,13 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from app import config
-from app.service import Service
-from app.sources import GoogleSource
-from app.timeutil import norm_ts, parse_ts
+from maitre import config
+from maitre.service import Service
+from maitre.sources import GoogleSource
+from maitre.timeutil import norm_ts, parse_ts
 from test_pipeline import StubAI
 
-CFG = config.load(os.path.join(os.path.dirname(__file__), "..", "config.example.json"))
+CFG = config.load(os.path.join(os.path.dirname(__file__), "..", "maitre", "defaults", "config.example.json"))
 NOW = datetime.now(timezone.utc)
 
 
@@ -111,7 +111,7 @@ class T(unittest.TestCase):
         self.assertEqual(src2.posted, [])
 
     def test_check_google_now_reports_what_it_found(self):
-        from app.server import create_app, poll_summary
+        from maitre.server import create_app, poll_summary
         src = FakeGoogle([rv("a", ago(hours=1)), rv("b", ago(hours=2), rating=2, text="Slow"), rv("old", ago(days=60))])
         s = svc(src); s.cfg["onboarded"] = True
         cl = create_app(s).test_client()
@@ -130,7 +130,7 @@ class T(unittest.TestCase):
         self.assertEqual(poll_summary(None), "Checked.")
 
     def test_check_google_now_reports_failures_plainly(self):
-        from app.server import create_app
+        from maitre.server import create_app
         src = FakeGoogle([])
         src.fetch_unreplied = mock.Mock(side_effect=Exception("401 Client Error: Unauthorized"))
         s = svc(src); s.cfg["onboarded"] = True

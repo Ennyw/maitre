@@ -2,12 +2,12 @@ import json, os, sys, tempfile, threading, unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from app import config
-from app.generator import OpenAICompatGenerator, normalize
-from app.server import create_app
-from app.service import Service
+from maitre import config
+from maitre.generator import OpenAICompatGenerator, normalize
+from maitre.server import create_app
+from maitre.service import Service
 
-BASE = config.load(os.path.join(os.path.dirname(__file__), "..", "config.example.json"))
+BASE = config.load(os.path.join(os.path.dirname(__file__), "..", "maitre", "defaults", "config.example.json"))
 os.environ["RR_CONFIG"] = os.path.join(tempfile.mkdtemp(), "cfg.json")
 
 
@@ -79,7 +79,7 @@ class T(unittest.TestCase):
     def test_non_claude_never_auto_posts(self):
         c = cfg_with(policy={"mode": "auto", "post_delay_minutes": [0, 0]},
                      ai={"provider": "local", "model": "x", "base_url": self.url, "api_key_env": "", "trust_for_auto": False})
-        from app.sources import MockSource
+        from maitre.sources import MockSource
         s = Service(c, db_path=os.path.join(tempfile.mkdtemp(), "t.db"), source=MockSource())
         s.poll()
         self.assertFalse([r for r in s.db.list() if r["status"] == "auto_scheduled"])
@@ -102,7 +102,7 @@ class T(unittest.TestCase):
         self.assertEqual(s.cfg["policy"]["always_human_keywords"], ["poison", "sick"])
 
     def test_first_run_redirects_to_wizard_and_saves_choices(self):
-        from app import envfile
+        from maitre import envfile
         envfile.ROOT = __import__("pathlib").Path(tempfile.mkdtemp())      # never touch the real .env
         c = cfg_with(); c["onboarded"] = False
         s = Service(c, db_path=os.path.join(tempfile.mkdtemp(), "t.db"))
@@ -129,7 +129,7 @@ class T(unittest.TestCase):
 
     def test_google_signin_flow_and_automation_choice(self):
         from unittest import mock
-        from app import envfile, google_auth
+        from maitre import envfile, google_auth
         tmp = __import__("pathlib").Path(tempfile.mkdtemp())
         envfile.ROOT = google_auth.ROOT = tmp
         c = cfg_with(ai={"provider": "gemini", "model": "", "base_url": "", "api_key_env": "", "trust_for_auto": False})
@@ -150,7 +150,7 @@ class T(unittest.TestCase):
             self.assertEqual(r.headers["Location"], "http://accounts.test/auth?state=abc")
         # one listing: connected automatically, restaurant name filled in
         loc = dict(account="accounts/1", location="locations/2", title="Real Bistro", where="1 High St")
-        gs = mock.patch("app.sources.GoogleSource", mock.MagicMock()); gs.start(); self.addCleanup(gs.stop)
+        gs = mock.patch("maitre.sources.GoogleSource", mock.MagicMock()); gs.start(); self.addCleanup(gs.stop)
         with mock.patch.object(google_auth, "finish", return_value=[loc]):
             r = cl.get("/google/callback?state=abc&code=x")
         self.assertEqual(s.cfg["source"]["google"]["location_id"], "locations/2")
@@ -189,7 +189,7 @@ class T(unittest.TestCase):
         self.assertIn(b"Hannah B", csv.data)
 
     def test_placeholder_contact_never_reaches_a_reply(self):
-        from app.generator import OfflineGenerator, build_system
+        from maitre.generator import OfflineGenerator, build_system
         for bad in ("(add the real contact here)", "", "our team at hello@example.com"):
             c = cfg_with(restaurant={"contact_for_complaints": bad})
             _, reply = OfflineGenerator(c).generate({"reviewer": "Gareth L", "rating": 2, "text": "Slow"}, [])
@@ -207,7 +207,7 @@ class T(unittest.TestCase):
         self.assertLess(html.index("Newest N"), html.index("Oldest O"))
 
     def test_friendly_error(self):
-        from app.generator import friendly_error
+        from maitre.generator import friendly_error
         msg = friendly_error(Exception("Could not resolve authentication method"))
         self.assertNotIn("resolve authentication", msg)
 

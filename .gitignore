@@ -5,3 +5,5 @@ google_token.json
 client_secret.json
 .venv/
 __pycache__/
+build/
+*.egg-info/

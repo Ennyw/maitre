@@ -558,9 +558,20 @@ def load_dotenv(path):
             os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
+
+
 def run():
     load_dotenv(cfgmod.ROOT / ".env")
     cfg = cfgmod.load()
+    cfgmod.ROOT.mkdir(parents=True, exist_ok=True)
+    d = cfg["dashboard"]
+    host = os.environ.get("MAITRE_HOST") or d["host"]
+    port = int(os.environ.get("MAITRE_PORT") or d["port"])
+    pw_env = d.get("password_env", "DASHBOARD_PASSWORD")
+    if host not in LOCAL_HOSTS and not os.environ.get(pw_env):
+        raise SystemExit(f"Refusing to listen on {host} without a password: anyone on the network could approve "
+                         f"replies. Set {pw_env} (for Docker: -e {pw_env}=...) and start again.")
     svc = Service(cfg, db_path=str(cfgmod.ROOT / "reviews.db"))
 
     def loop():
@@ -576,6 +587,9 @@ def run():
             time.sleep(30)
 
     threading.Thread(target=loop, daemon=True).start()
-    d = cfg["dashboard"]
-    print(f"{PRODUCT} running at http://{d['host']}:{d['port']}")
-    create_app(svc).run(host=d["host"], port=d["port"], debug=False)
+    url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{port}"
+    print(f"{PRODUCT} running at {url}   (data folder: {cfgmod.ROOT})")
+    if host in LOCAL_HOSTS and not os.environ.get("MAITRE_NO_BROWSER"):
+        import webbrowser
+        threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+    create_app(svc).run(host=host, port=port, debug=False)

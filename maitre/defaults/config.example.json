@@ -27,7 +27,7 @@
       "token_file": "google_token.json"
     },
     "google_reply_url": "https://business.google.com/reviews",
-    "file": "data/sample_reviews.json"
+    "file": "sample_reviews.json"
   },
   "ai": {
     "provider": "gemini",

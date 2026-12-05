@@ -10,20 +10,38 @@ a free cloud AI, or a free model on your own PC.
 - **Safe by default.** A person approves every reply, and a test mode keeps anything from posting until you switch it on.
 - **White-label.** Black and white out of the box. Choose two colours in Settings and the whole interface follows.
 
-## Quick start
-Needs Python 3.10+.
+## Run it (no repository download needed)
 
+**Docker** (a server, a NAS, or any machine with Docker):
 ```
-start.bat                      # Windows: sets up and opens http://127.0.0.1:8080
+docker run -d --name maitre -p 8080:8080 -e DASHBOARD_PASSWORD=choose-a-password -v maitre-data:/data --restart unless-stopped ghcr.io/ennyw/maitre
 ```
-or
+Open `http://<that machine>:8080`. Settings, keys and reviews live in the `maitre-data` volume, so
+updating is `docker pull ghcr.io/ennyw/maitre` and running the command again.
+
+**pipx** (any computer with Python 3.10+, nothing to clone):
 ```
-python -m venv .venv
-.venv/bin/pip install -r requirements.txt        # Windows: .venv\Scripts\pip
-.venv/bin/python run.py
+pipx install git+https://github.com/Ennyw/maitre
+maitre
 ```
-`config.json` is created from `config.example.json` on first run. Secrets go in `.env` (see `.env.example`).
-Set `DASHBOARD_PASSWORD` if anyone else can reach the machine.
+It opens your browser on `http://127.0.0.1:8080`. Update with `pipx upgrade maitre`. (`pip install` works too.)
+
+**From source** (to change the code): clone the repo and run `start.bat` on Windows, or
+`pip install -e .` and `maitre` elsewhere.
+
+The setup guide does the rest. Everything Maitre stores (settings, keys, reviews, the Google sign-in)
+goes in one data folder: `~/.maitre` for pip/pipx, `/data` in Docker, the project folder from a clone.
+
+| Variable | What it does |
+|---|---|
+| `DASHBOARD_PASSWORD` | Password for the dashboard (any username). **Required whenever it listens beyond your own computer**; Maitre refuses to start without it. |
+| `MAITRE_HOME` | Use a different data folder. |
+| `MAITRE_HOST`, `MAITRE_PORT` | Listen address and port (default `127.0.0.1:8080`; the Docker image uses `0.0.0.0`). |
+| `MAITRE_NO_BROWSER` | Don't open a browser tab on start. |
+
+Serving it on the internet? Put it behind HTTPS (a reverse proxy such as Caddy). For Google sign-in on
+a server, create the Google OAuth client as a **Web application** and register
+`https://your-domain/google/callback` as its redirect address; a Desktop client only works on your own computer.
 
 ## First run
 The first time you open it, a six-step setup guide walks you through your restaurant's details, how
@@ -75,8 +93,7 @@ and any such attempt is routed to a person.
 
 ## Tests
 ```
-python tests/test_pipeline.py
-python tests/test_app.py
+python -m unittest discover -s tests
 ```
 
 ## Related projects
