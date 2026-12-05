@@ -7,6 +7,7 @@ running in the background. Closing the window hides it; Quit in the tray menu st
 import os
 import sys
 import threading
+import time
 import webbrowser
 
 from . import config as cfgmod
@@ -61,6 +62,22 @@ def set_autostart(on):
 def _icon_image():
     from PIL import Image
     return Image.open(cfgmod.DEFAULTS / "maitre.ico").convert("RGBA")
+
+
+def _badge(n):
+    """The tray icon with a red count in the corner when reviews need a person."""
+    from PIL import Image, ImageDraw, ImageFont
+    img = _icon_image().resize((64, 64))
+    if n <= 0:
+        return img
+    d = ImageDraw.Draw(img)
+    d.ellipse((24, 24, 64, 64), fill=(220, 38, 38, 255), outline=(255, 255, 255, 255), width=3)
+    try:
+        font = ImageFont.truetype("arialbd.ttf", 26)
+    except OSError:
+        font = ImageFont.load_default()
+    d.text((44, 45), str(n) if n < 10 else "9+", fill="white", font=font, anchor="mm")
+    return img
 
 
 def _window_command(url):
@@ -144,9 +161,28 @@ def main():
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Quit Maitre", quit_app),
     ))
+    def watch(icon):
+        """Keep the badge and tooltip in step with the queue, and notify when something new needs a person."""
+        icon.visible = True
+        seen = shown = -1
+        while True:
+            try:
+                c = svc.db.counts()
+                n = c.get("needs_human", 0) + c.get("error", 0)
+                if n != shown:
+                    icon.icon = _badge(n)
+                    icon.title = f"{NAME}: {n} review{'s' if n != 1 else ''} need a person" if n else f"{NAME}: nothing needs you"
+                    shown = n
+                if n > max(seen, 0):
+                    icon.notify(f"{n} review{'s' if n != 1 else ''} need{'' if n != 1 else 's'} a person. Click the tray icon to open.", NAME)
+                seen = n
+            except Exception as e:
+                print("[tray] error:", e)
+            time.sleep(20)
+
     if not hidden:
         show()
-    tray.run()                         # blocks until Quit
+    tray.run(setup=lambda icon: threading.Thread(target=watch, args=(icon,), daemon=True).start())   # blocks until Quit
     os._exit(0)
 
 

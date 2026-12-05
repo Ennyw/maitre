@@ -42,7 +42,7 @@ No repository download needed.
 
 **Windows app** (recommended). Download `Maitre-Setup.exe` from the [latest release](https://github.com/Ennyw/maitre/releases/latest) and run it.
 No admin rights needed. Maitre lives in the system tray by the clock, starts at login and keeps checking for
-reviews in the background; click the tray icon to open the window, or right-click it for *Check reviews now* and *Quit*.
+reviews in the background. A red number on the tray icon shows how many reviews need a person, and Windows pops a notification when new ones arrive. Click the icon to open the window, or right-click it for *Check reviews now* and *Quit*. It idles at about 55 MB of memory, and the window only uses more while it is open.
 Windows may show a "Windows protected your PC" screen because the app is not code-signed yet: click *More info*, then *Run anyway*.
 
 **Windows PowerShell installer** (no app, runs in the background without a tray icon; installs Python if missing, no admin rights, no git):
