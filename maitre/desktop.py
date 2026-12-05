@@ -68,7 +68,12 @@ def main():
     if _already_running():
         # Another copy is running; just bring the dashboard up in the browser.
         if not hidden:
-            webbrowser.open(f"http://127.0.0.1:{os.environ.get('MAITRE_PORT') or 8080}")
+            base = f"http://127.0.0.1:{os.environ.get('MAITRE_PORT') or 8080}"
+            try:
+                import urllib.request
+                urllib.request.urlopen(urllib.request.Request(base + "/_show", method="POST"), timeout=3)
+            except Exception:
+                webbrowser.open(base)
         return
 
     from . import server as srv
@@ -99,6 +104,8 @@ def main():
             window.restore()
         except Exception:
             pass
+
+    srv.SHOW_HOOK = show
 
     def check_now(*_):
         threading.Thread(target=svc.poll, daemon=True).start()

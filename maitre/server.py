@@ -149,8 +149,19 @@ def ai_health(cfg):
                 "text": "For Ollama, install it from ollama.com and run: ollama pull llama3.2" if p == "local" else ""}
 
 
+SHOW_HOOK = None   # set by the desktop app: brings its window to the front
+
+
 def create_app(svc: Service):
     app = Flask(__name__)
+
+    @app.before_request
+    def show_window():
+        """A second launch of the desktop app asks the running copy to raise its window."""
+        if request.path == "/_show" and request.method == "POST" and request.remote_addr in ("127.0.0.1", "::1"):
+            if SHOW_HOOK:
+                SHOW_HOOK()
+            return Response("ok")
     pw_env = svc.cfg["dashboard"].get("password_env", "DASHBOARD_PASSWORD")
     app.jinja_env.filters["ago"] = ago
 
