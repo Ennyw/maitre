@@ -86,11 +86,43 @@ def _window_command(url):
     return [sys.executable.replace("python.exe", "pythonw.exe"), "-m", "maitre.desktop", "--window", url]
 
 
+DARK_BAR, LIGHT_BAR = 0x242626, 0xFFFFFF        # title bar colours as 0x00BBGGRR (matches the app's greys)
+
+
+def _title_bar(hwnd, dark):
+    """Makes Windows draw the title bar dark or light to match the app. Quietly does nothing if unsupported."""
+    import ctypes
+    dwm = ctypes.windll.dwmapi
+    for attr in (20, 19):                      # immersive dark mode (19 on early Windows 10 builds)
+        on = ctypes.c_int(1 if dark else 0)
+        if dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(on), 4) == 0:
+            break
+    for attr, colour in ((35, DARK_BAR if dark else LIGHT_BAR), (36, 0xEFF4F5 if dark else 0x000000)):   # Windows 11: bar and text
+        c = ctypes.c_int(colour)
+        dwm.DwmSetWindowAttribute(hwnd, attr, ctypes.byref(c), 4)
+
+
+def _follow_theme(win):
+    import ctypes
+    last = None
+    while True:
+        try:
+            theme = win.evaluate_js("document.documentElement.getAttribute('data-theme') || "
+                                    "(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')")
+            hwnd = ctypes.windll.user32.FindWindowW(None, win.title) if not getattr(win, "native", None) else int(win.native.Handle.ToInt64())
+            if theme != last and hwnd:
+                _title_bar(hwnd, theme == "dark")
+                last = theme
+        except Exception:
+            pass
+        time.sleep(1)
+
+
 def window_main(url):
     """Runs in its own short-lived process, so the browser engine only uses memory while the window is open."""
     import webview
-    webview.create_window(NAME, url, width=1280, height=860, min_size=(900, 600))
-    webview.start()
+    win = webview.create_window(NAME, url, width=1280, height=860, min_size=(900, 600))
+    webview.start(_follow_theme, win)
 
 
 def main():

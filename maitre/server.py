@@ -95,7 +95,7 @@ def brand_tokens(b):
             "primary_hi": _mix(p, "#000000", .18) if _lum(p) > .05 else _mix(p, "#FFFFFF", .22),
             "on_primary": _on(p), "tint": _mix(p, "#FFFFFF", .92),
             "accent_dark_hi": _mix(d, "#FFFFFF", .18) if _lum(d) < .6 else _mix(d, "#000000", .12),
-            "on_accent_dark": _on(d), "tint_dark": _mix(d, "#141416", .92)}
+            "on_accent_dark": _on(d), "tint_dark": _mix(d, "#30302E", .92)}
 
 
 def _dt(s):
