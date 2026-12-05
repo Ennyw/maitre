@@ -1,0 +1,32 @@
+{% include "_head.html" %}
+{% from "_icons.html" import ic %}
+<body>
+<style>
+  .fld{font-weight:600;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+  .fld input{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:400}
+  .chk{display:flex;gap:10px;align-items:flex-start;line-height:1.45}
+  .chk input{margin-top:4px}
+</style>
+<div class="wiz">
+  <div class="wiz-top"><div class="mark" aria-hidden="true">M</div><strong>{{ product }}</strong></div>
+  <div class="wiz-main"><div class="card wiz-card">
+    <h2>Before you start</h2>
+    <p class="lead">Please read and agree to these terms. They are short.</p>
+    {% if msg %}<div class="help" style="margin:0 0 18px" role="alert">{{ msg }}</div>{% endif %}
+    {% for head, body in terms %}
+    <h3 style="margin:18px 0 4px;font-size:16px">{{ head }}</h3>
+    <p style="margin:0;color:var(--muted);line-height:1.55">{{ body }}</p>
+    {% endfor %}
+    {% if accepted %}
+    <p class="help" style="margin-top:22px">{{ ic('check') }} Agreed by <b>{{ accepted.by }}</b> on {{ accepted.at[:10] }}.</p>
+    <div class="acts"><a class="btn" href="/">Back</a></div>
+    {% else %}
+    <form method=post action="/terms/accept" style="margin-top:22px">
+      <label class="fld">Your full name<input name=who maxlength=80 autocomplete=name required></label>
+      <label class="chk" style="margin-top:14px"><input type=checkbox name=agree value=1 required>I have read these terms and agree to them, and I am authorised to use Maitre for this business.</label>
+      <div class="acts"><button class="btn pri">Agree and continue</button></div>
+    </form>
+    {% endif %}
+  </div></div>
+</div>
+</body></html>

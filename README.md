@@ -137,6 +137,10 @@ How a site gets in depends on what that site allows:
 - **Through Reputation.** Leave *Review sites* blank in Settings and every site your Reputation account covers (TripAdvisor, Facebook and others) comes through. Replies go back through Reputation, which only works for sites where Reputation lets you answer.
 - **By file.** Export reviews from any tool that has a *Site* column and import the file. Maitre drafts replies, which you copy back to the site yourself.
 - **Directly.** TripAdvisor, Facebook and most review sites do not offer an open way for a small business to read and answer reviews from software, so Maitre does not connect to them directly. Google does, and Maitre uses it.
+## Terms of use
+
+The first time Maitre opens, and again whenever the wording changes, it asks the person to read and agree to short terms (their name and the date are recorded on that computer). They say Maitre is free software provided as it is, is for your own business only, that the person using it is responsible for what is published and for the accounts and keys they connect, and that the author is not liable. They are a plain-English draft, not legal advice: have a solicitor check them before you rely on them. The wording is in `maitre/terms.py`.
+
 ## Before you connect Reputation
 
 The API key belongs to your company's Reputation account, so get the account holder's agreement first.

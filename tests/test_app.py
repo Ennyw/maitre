@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from maitre import config
 from maitre.generator import OpenAICompatGenerator, normalize
 from maitre.server import create_app
+from maitre.terms import TERMS_VERSION
 from maitre.service import Service
 
 BASE = config.load(os.path.join(os.path.dirname(__file__), "..", "maitre", "defaults", "config.example.json"))
@@ -14,7 +15,7 @@ os.environ["RR_CONFIG"] = os.path.join(tempfile.mkdtemp(), "cfg.json")
 
 def cfg_with(**over):
     c = json.loads(json.dumps(BASE))
-    c["onboarded"] = True
+    c["onboarded"] = True; c["terms_accepted"] = {"version": TERMS_VERSION}
     for k, v in over.items():
         c[k].update(v)
     return c

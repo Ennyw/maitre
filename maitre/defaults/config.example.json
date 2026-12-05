@@ -170,6 +170,7 @@
     "password_env": "DASHBOARD_PASSWORD"
   },
   "onboarded": false,
+  "terms_accepted": {},
   "updates": {
     "auto": true,
     "delay_hours": 24

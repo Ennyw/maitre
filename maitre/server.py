@@ -14,6 +14,7 @@ from flask import Flask, Response, redirect, render_template, request, url_for
 from . import config as cfgmod
 from . import google_auth as gauth
 from . import importer
+from .terms import TERMS, TERMS_VERSION
 from .envfile import set_key
 from .generator import CLAUDE_MODELS, PRESETS, friendly_error
 from .service import Service
@@ -181,10 +182,20 @@ def create_app(svc: Service):
         if not a or not hmac.compare_digest(a.password or "", pw):
             return Response("Login required", 401, {"WWW-Authenticate": 'Basic realm="Reviews"'})
 
+    def terms_ok():
+        return (svc.cfg.get("terms_accepted") or {}).get("version") == TERMS_VERSION
+
+    @app.before_request
+    def terms_gate():
+        """Nobody gets to the app until they have agreed to the current terms."""
+        if terms_ok() or request.path.startswith(("/terms", "/static", "/_show")):
+            return
+        return redirect("/terms")
+
     @app.before_request
     def gate():
         """Brand-new installs go through the setup guide first."""
-        if svc.cfg.get("onboarded") or request.path.startswith(("/welcome", "/static", "/google")) or request.method != "GET":
+        if svc.cfg.get("onboarded") or request.path.startswith(("/welcome", "/static", "/google", "/terms")) or request.method != "GET":
             return
         return redirect("/welcome/1")
 
@@ -469,6 +480,20 @@ def create_app(svc: Service):
         svc.rebuild()
         drop_health()
         return redirect("/settings?" + urlencode({"msg": "Google disconnected. You can paste reviews in by hand."}) + "#reviews")
+
+    @app.get("/terms")
+    def terms_page():
+        return render_template("terms.html", terms=TERMS, accepted=svc.cfg.get("terms_accepted") if terms_ok() else None,
+                               msg=request.args.get("msg"), page="terms")
+
+    @app.post("/terms/accept")
+    def terms_accept():
+        who = " ".join((request.form.get("who") or "").split())[:80]
+        if request.form.get("agree") != "1" or len(who) < 2:
+            return redirect("/terms?" + urlencode({"msg": "Please enter your name and tick the box to agree."}))
+        svc.cfg["terms_accepted"] = {"version": TERMS_VERSION, "by": who, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        cfgmod.save(svc.cfg)
+        return redirect(url_for("index"))
 
     @app.get("/welcome")
     def welcome():

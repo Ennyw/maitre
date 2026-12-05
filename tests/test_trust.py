@@ -20,7 +20,7 @@ os.environ["RR_CONFIG"] = os.path.join(tempfile.mkdtemp(), "cfg.json")
 
 def cfg(**pol):
     c = json.loads(json.dumps(BASE))
-    c["onboarded"] = True
+    c["onboarded"] = True; c["terms_accepted"] = {"version": "1"}
     c["ai"]["provider"] = "claude"
     c["policy"].update({**dict(mode="auto", dry_run=False, post_delay_minutes=[0, 0]), **pol})
     return c
