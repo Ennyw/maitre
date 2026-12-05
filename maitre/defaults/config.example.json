@@ -31,6 +31,8 @@
       "tenant_id": "",
       "location_ids": "",
       "source_ids": "",
+      "authorised": false,
+      "allow_posting": false,
       "responder_name": ""
     },
     "google_reply_url": "https://business.google.com/reviews",

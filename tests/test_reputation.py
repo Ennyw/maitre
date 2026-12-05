@@ -51,7 +51,7 @@ class Fake:
 def source(**rp):
     c = cfg()
     c["source"]["type"] = "reputation"
-    c["source"]["reputation"].update(rp)
+    c["source"]["reputation"].update({"authorised": True, "allow_posting": True, **rp})
     os.environ["REPUTATION_API_KEY"] = "secret-key"
     return ReputationSource(c)
 
@@ -120,12 +120,37 @@ class T(unittest.TestCase):
 
     def test_settings_form_switches_the_source_and_never_stores_the_key(self):
         c = cfg()
-        apply_form(c, {"r_name": "X", "rp_form": "1", "rp_use": "1", "rp_tenant": " 55 ", "rp_key": "topsecret"})
+        apply_form(c, {"r_name": "X", "rp_form": "1", "rp_use": "1", "rp_auth": "1", "rp_tenant": " 55 ", "rp_key": "topsecret"})
         self.assertEqual(c["source"]["type"], "reputation")
         self.assertEqual(c["source"]["reputation"]["tenant_id"], "55")
         self.assertNotIn("topsecret", str(c))
         apply_form(c, {"r_name": "X", "rp_form": "1"})
         self.assertEqual(c["source"]["type"], "manual")
+
+    def test_nothing_connects_until_someone_confirms_they_are_authorised(self):
+        c = cfg()
+        apply_form(c, {"r_name": "X", "rp_form": "1", "rp_use": "1", "rp_tenant": "55"})
+        self.assertEqual(c["source"]["type"], "manual")             # ticking "use" alone is not enough
+        self.assertFalse(c["source"]["reputation"]["authorised"])
+        c["source"]["type"] = "reputation"
+        os.environ["REPUTATION_API_KEY"] = "secret-key"
+        c["source"]["reputation"]["authorised"] = False
+        self.assertIsInstance(make_source(c), ManualSource)
+        with self.assertRaises(ValueError):
+            ReputationSource(c)
+
+    def test_read_only_until_posting_is_switched_on(self):
+        s = source(allow_posting=False)
+        self.assertFalse(s.can_post)
+        with mock.patch("requests.request", Fake([[review(1)]])) as fake:
+            with self.assertRaises(RuntimeError):
+                s.post_reply("T-1", "Thanks")
+            self.assertFalse([c for c in fake.calls if c[0] == "POST"])
+        c = cfg()
+        apply_form(c, {"r_name": "X", "rp_form": "1", "rp_use": "1", "rp_auth": "1"})
+        self.assertFalse(c["source"]["reputation"]["allow_posting"])
+        apply_form(c, {"r_name": "X", "rp_form": "1", "rp_use": "1", "rp_auth": "1", "rp_post": "1"})
+        self.assertTrue(c["source"]["reputation"]["allow_posting"])
 
     def test_a_pulled_review_flows_through_triage_and_is_posted_only_on_approval(self):
         fake = Fake([[review(1, 5, "Brilliant night"), review(2, 1, "My wife was ill, possible food poisoning")]])

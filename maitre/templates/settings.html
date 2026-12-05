@@ -60,8 +60,11 @@
   <summary>Reputation.com</summary>
   <div class="form">
     <input type=hidden name=rp_form value=1>
-    <p class="sub" style="margin:0">Connects Maitre to the team's Reputation account: reviews arrive on their own and approved replies are posted there. Ask your Reputation account manager for an API key.</p>
-    <label class="chk"><input type=checkbox name=rp_use value=1 {{ 'checked' if cfg.source.type == 'reputation' }}>Use Reputation to get reviews and post replies</label>
+    <p class="sub" style="margin:0">Connects Maitre to the team's Reputation account: reviews arrive on their own, and with posting switched on approved replies are posted there. Ask your Reputation account manager for an API key.</p>
+    <div class="notice" style="margin:0">{{ ic('alert') }}<span><b>Check you are allowed first.</b> The API key belongs to your company's Reputation account. Reputation's customer terms limit the service to the customer's own business and do not let third parties use it, so only connect an account you are authorised to use, and never another business's account without their written agreement. Ask your account manager if you are unsure.</span></div>
+    <label class="chk"><input type=checkbox name=rp_auth value=1 {{ 'checked' if cfg.source.reputation.authorised }}>I am authorised by the account holder to connect this account and key</label>
+    <label class="chk"><input type=checkbox name=rp_use value=1 {{ 'checked' if cfg.source.type == 'reputation' }}>Use Reputation to get reviews</label>
+    <label class="chk"><input type=checkbox name=rp_post value=1 {{ 'checked' if cfg.source.reputation.allow_posting }}>Also let Maitre post approved replies through Reputation <small style="color:var(--muted)">(off = read-only: drafts only, you paste replies yourself)</small></label>
     <div class="grid2">
       <label>API key<small>Saved privately on this computer, never in the settings file.</small><input name=rp_key type=password autocomplete=off placeholder="{{ 'saved' if rp_saved else 'paste once' }}"></label>
       <label>Tenant ID<small>Only if you were given an agency key.</small><input name=rp_tenant value="{{ cfg.source.reputation.tenant_id }}"></label>

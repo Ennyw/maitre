@@ -51,7 +51,9 @@ def apply_form(cfg, f):
                        ("responder_name", "rp_name")):
             if fld in f:
                 rp[k] = re.sub(r"\s+", "", f[fld]) if k != "responder_name" else f[fld].strip()
-        if f.get("rp_use") == "1":
+        rp["authorised"] = f.get("rp_auth") == "1"            # must be ticked on purpose, never assumed
+        rp["allow_posting"] = f.get("rp_post") == "1"         # reading is the default; posting is a second decision
+        if f.get("rp_use") == "1" and rp["authorised"]:
             src["type"] = "reputation"
         elif src["type"] == "reputation":
             src["type"] = "manual"

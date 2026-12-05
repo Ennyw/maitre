@@ -157,6 +157,9 @@ class ReputationSource:
         self.cfg = cfg
         rp = cfg["source"].get("reputation", {})
         self.rp = rp
+        if not rp.get("authorised"):
+            raise ValueError("Tick the box confirming you have permission to use this Reputation account.")
+        self.can_post = bool(rp.get("allow_posting"))      # read-only until someone switches posting on
         self.key = os.environ.get(rp.get("api_key_env") or "REPUTATION_API_KEY", "").strip()
         if not self.key:
             raise ValueError("No Reputation API key saved yet")
@@ -262,6 +265,8 @@ class ReputationSource:
         return out
 
     def post_reply(self, source_id, text):
+        if not self.can_post:
+            raise RuntimeError("Posting through Reputation is switched off in Settings")
         name = (self.rp.get("responder_name") or "").strip() or f"{self.cfg['restaurant']['name']} team"
         r = self._req("POST", f"/reviews3/{source_id}/respond", json={"name": name, "comment": text},
                       headers={"Content-Type": "application/json"})

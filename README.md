@@ -137,6 +137,18 @@ How a site gets in depends on what that site allows:
 - **Through Reputation.** Leave *Review sites* blank in Settings and every site your Reputation account covers (TripAdvisor, Facebook and others) comes through. Replies go back through Reputation, which only works for sites where Reputation lets you answer.
 - **By file.** Export reviews from any tool that has a *Site* column and import the file. Maitre drafts replies, which you copy back to the site yourself.
 - **Directly.** TripAdvisor, Facebook and most review sites do not offer an open way for a small business to read and answer reviews from software, so Maitre does not connect to them directly. Google does, and Maitre uses it.
+## Before you connect Reputation
+
+The API key belongs to your company's Reputation account, so get the account holder's agreement first.
+Reputation's published [service agreement](https://reputation.com/legal-information/service-agreement/) limits the service to the customer's own business and does not allow letting third parties use it (see section 2.3). This is not legal advice, and Reputation's API documentation did not show any separate API terms when this was written, so ask your account manager if in doubt.
+
+Maitre builds this in:
+
+- **Nothing connects** until you tick *I am authorised by the account holder* in Settings.
+- **Read-only by default.** Maitre reads reviews and drafts replies. Posting through Reputation is a separate switch that is off until you turn it on.
+- **Test mode and approval** still apply on top, so nothing is posted without a person unless you have chosen automatic replies.
+- **Your own account only.** Do not connect another business's Reputation account without their written agreement.
+
 ## Choosing the AI (Settings > AI)
 
 Maitre does not include an AI. You bring your own key from whichever provider you prefer. Costs below are what that provider charges, not Maitre.
