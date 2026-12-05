@@ -25,7 +25,7 @@ API = f"https://api.github.com/repos/{REPO}/releases/latest"
 ASSET = "Maitre-Setup.exe"
 DEFAULT_DELAY_HOURS = 24
 
-STATE = dict(current=__version__, latest=None, checked_at=None, error=None, status="")
+STATE = dict(current=__version__, latest=None, release=None, checked_at=None, error=None, status="")
 
 
 def is_packaged():
@@ -71,10 +71,26 @@ def check():
         return None
     STATE["error"] = None
     if rel and version_tuple(rel["version"]) > version_tuple(__version__):
-        STATE["latest"], STATE["status"] = rel["version"], f"Version {rel['version']} is available"
+        STATE["latest"], STATE["release"], STATE["status"] = rel["version"], rel, f"Version {rel['version']} is available"
         return rel
+    STATE["release"] = None
     STATE["latest"], STATE["status"] = (rel or {}).get("version") or __version__, "Up to date"
     return None
+
+
+def available():
+    """The newer release found by the last check, if this copy can install it itself."""
+    return STATE.get("release") if is_packaged() else None
+
+
+def check_soon(max_age_minutes=60):
+    """Looks again in the background if the last check is old, so the sidebar notices a new release soon."""
+    import threading
+    last = STATE["checked_at"]
+    if not is_packaged() or (last and datetime.now(timezone.utc) - last < timedelta(minutes=max_age_minutes)):
+        return
+    STATE["checked_at"] = datetime.now(timezone.utc)
+    threading.Thread(target=check, daemon=True).start()
 
 
 def ready(rel, cfg, now=None):

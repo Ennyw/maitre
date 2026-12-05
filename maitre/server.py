@@ -260,7 +260,9 @@ def create_app(svc: Service):
 
     @app.context_processor
     def shared():
-        return dict(cfg=_ns(svc.cfg), brand=brand_tokens({**BRAND, **{k: v for k, v in svc.cfg.get("brand", {}).items() if k in BRAND}}),
+        from . import updater
+        updater.check_soon()
+        return dict(update=updater.available(), cfg=_ns(svc.cfg), brand=brand_tokens({**BRAND, **{k: v for k, v in svc.cfg.get("brand", {}).items() if k in BRAND}}),
                     product=PRODUCT, tabs=TABS,
                     counts=counts(), last_check=svc.last_poll, can_post=svc.source.can_post, page="", tab="")
 
@@ -740,6 +742,20 @@ def create_app(svc: Service):
             return settings_page("Couldn't read your replies: " + friendly_error(e), anchor="voice")
         return settings_page(f"Learned from {n} of your replies on Google." if n else
                              "No new replies found to learn from.", anchor="voice")
+
+    @app.post("/update/install")
+    def update_install():
+        """The sidebar's Update now button: download, verify and run the installer, which restarts Maitre."""
+        from . import updater
+        rel = updater.available()
+        if not rel:
+            return go("There is no update to install.")
+        try:
+            path = updater.download(rel)
+        except Exception as e:
+            return go("Couldn't download the update: " + str(e)[:140])
+        updater.apply(path)
+        return go(f"Updating to version {rel['version']}. Maitre will close and restart in a moment. Open it again from the tray if it doesn't appear.")
 
     @app.post("/settings/check-update")
     def settings_check_update():

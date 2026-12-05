@@ -39,6 +39,11 @@
   </div>
 
 {% endif %}
+  {% if update %}
+  <div class="upd"><b>Version {{ update.version }} is ready</b>
+    <a href="https://github.com/Ennyw/maitre/releases/tag/v{{ update.version }}" target="_blank" rel="noopener">What's new</a>
+    <form method=post action="/update/install"><button class="btn pri" data-busy="Updating…">Update now</button></form></div>
+  {% endif %}
   <p class="status" title="Maitre keeps checking for reviews in the background while this computer is on."><span class="dot {{ 'bad' if last_check and not last_check.ok }}"></span>{% if last_check and not last_check.ok %}Last check failed{% elif last_check %}Running · checked {{ last_check.at|ago }}{% else %}Running · first check soon{% endif %}</p>
   <div class="foot">
     <button class="ghost theme" id="theme" type="button" aria-label="Toggle dark mode">{{ ic('moon','moon') }}{{ ic('sun','sun') }}<span>Theme</span></button>

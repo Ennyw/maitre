@@ -173,7 +173,7 @@
   "terms_accepted": {},
   "require_account": true,
   "updates": {
-    "auto": true,
+    "auto": false,
     "delay_hours": 24
   }
 }
