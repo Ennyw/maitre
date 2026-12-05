@@ -35,11 +35,13 @@ if (-not (Test-Path $exe)) { throw "Install failed. Check your internet connecti
 
 # Desktop shortcut (opens the dashboard) and a Startup shortcut (keeps checking reviews after a reboot).
 $sh = New-Object -ComObject WScript.Shell
-Set-Content -Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Maitre.url") -Value "[InternetShortcut]`r`nURL=http://127.0.0.1:8080`r`n" -Encoding ASCII
+$ico = Join-Path $home_ "maitre.ico"
+Copy-Item (Join-Path $venv "Lib\site-packages\maitre\defaults\maitre.ico") $ico -Force
+Set-Content -Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Maitre.url") -Value "[InternetShortcut]`r`nURL=http://127.0.0.1:8080`r`nIconFile=$ico`r`nIconIndex=0`r`n" -Encoding ASCII
 $s = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Startup")) "Maitre.lnk"))
 $s.TargetPath = Join-Path $venv "Scripts\pythonw.exe"
 $s.Arguments = '-c "from maitre.server import run; run()"'
-$s.WorkingDirectory = $home_; $s.Save()
+$s.WorkingDirectory = $home_; $s.IconLocation = $ico; $s.Save()
 
 Write-Host "Done. Opening Maitre. Maitre now starts by itself when you log in; the Maitre icon on the desktop opens it." -ForegroundColor Green
 Write-Host "Maitre runs silently in the background (no window to close). Leave the PC on and logged in: it only checks reviews while it is running."
