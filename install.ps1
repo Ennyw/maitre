@@ -27,6 +27,7 @@ if (-not $py) {
   if (-not $py) { throw "Python install did not finish. Install Python 3.12 from python.org, then run this again." }
 }
 
+Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$venv*" } | Stop-Process -Force
 New-Item -ItemType Directory -Force $home_ | Out-Null
 if (-not (Test-Path (Join-Path $venv "Scripts\python.exe"))) { $pp = $py.Split(" "); & $pp[0] @($pp | Select-Object -Skip 1) -m venv $venv }
 & (Join-Path $venv "Scripts\python.exe") -m pip install -q --upgrade --force-reinstall $zip
@@ -37,10 +38,11 @@ $sh = New-Object -ComObject WScript.Shell
 $d = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "Maitre.url"))
 $d.TargetPath = "http://127.0.0.1:8080"; $d.Save()
 $s = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Startup")) "Maitre.lnk"))
-$s.TargetPath = "$env:ComSpec"
-$s.Arguments = "/c set MAITRE_NO_BROWSER=1&& `"$exe`""
-$s.WindowStyle = 7; $s.WorkingDirectory = $home_; $s.Save()
+$s.TargetPath = Join-Path $venv "Scripts\pythonw.exe"
+$s.Arguments = '-c "from maitre.server import run; run()"'
+$s.WorkingDirectory = $home_; $s.Save()
 
 Write-Host "Done. Opening Maitre. Maitre now starts by itself when you log in; the Maitre icon on the desktop opens it." -ForegroundColor Green
-Write-Host "Leave the PC on and logged in: Maitre only checks reviews while it is running."
-& $exe
+Write-Host "Maitre runs silently in the background (no window to close). Leave the PC on and logged in: it only checks reviews while it is running."
+Start-Process (Join-Path $venv "Scripts\pythonw.exe") -ArgumentList '-c "from maitre.server import run; run()"' -WorkingDirectory $home_
+Start-Sleep 3; Start-Process "http://127.0.0.1:8080"

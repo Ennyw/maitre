@@ -1,3 +1,4 @@
+import sys
 import csv
 import hmac
 import io
@@ -573,6 +574,9 @@ def run():
         raise SystemExit(f"Refusing to listen on {host} without a password: anyone on the network could approve "
                          f"replies. Set {pw_env} (for Docker: -e {pw_env}=...) and start again.")
     svc = Service(cfg, db_path=str(cfgmod.ROOT / "reviews.db"))
+    if sys.stdout is None:  # started windowless (pythonw): log to a file, never pop up a browser
+        sys.stdout = sys.stderr = open(cfgmod.ROOT / "maitre.log", "a", encoding="utf-8", buffering=1)
+        os.environ["MAITRE_NO_BROWSER"] = "1"
 
     def loop():
         last = 0
