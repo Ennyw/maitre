@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% from "_icons.html" import ic, star %}
+{% block content %}
+  <div class="head">
+    <div><h2>{{ tab_title }}</h2><p>{{ tab_sub }}{% if can_post %}<br><span class="mut" style="color:var(--muted);font-size:13px">{% if poll and poll.ok %}Last checked {{ poll.at|ago }}. {{ poll.new }} new, {{ poll.unreplied }} unreplied on Google.{% elif poll %}Last check failed: {{ poll.error }}{% else %}Not checked yet since this started.{% endif %}</span>{% endif %}</p></div>
+    <div class="sp">
+      {% if tab == 'all' %}<a class="btn quiet" href="/export.csv">Download as spreadsheet</a>{% endif %}
+      {% if can_post %}<form method=post action="/poll"><button class="btn" data-busy="Checking Google…">{{ ic('refresh') }}<span>Check Google now</span></button></form>
+      {% else %}<a class="btn pri" href="/import">{{ ic('plus') }}Add a review</a>{% endif %}
+    </div>
+  </div>
+
+  {% if msg %}<div class="toast" role="status"><span>{{ msg }}</span><button class="x" type="button" aria-label="Dismiss">×</button></div>{% endif %}
+
+  {% if ai_warn %}<div class="notice">{{ ic('alert') }}<span><b>The AI isn't connected yet</b>, so drafts will be blank or basic. {{ ai_warn.label }}. <a href="/settings#ai" style="color:inherit;font-weight:650">Fix it in Settings</a></span></div>{% endif %}
+  {% if can_post and cfg.policy.dry_run %}<div class="notice">{{ ic('alert') }}<span>Test mode: replies are recorded here but <b>nothing is posted to Google</b>.</span></div>
+  {% elif can_post %}<div class="notice live">{{ ic('alert') }}<span>Live: approved replies are posted publicly on Google.</span></div>{% endif %}
+
+  {% if checklist %}
+  <section class="card check" aria-label="Finish setting up">
+    <header><h3>Finish setting up</h3><div class="meter" role="img" aria-label="{{ checklist.done }} of {{ checklist.total }} done"><i style="width:{{ checklist.pct }}%"></i></div>
+      <span class="mut num" style="color:var(--muted);font-size:13px">{{ checklist.done }} of {{ checklist.total }}</span>
+      <form method=post action="/checklist/hide" style="margin-left:auto"><button class="btn quiet" style="padding:4px 8px;font-size:13px">Hide</button></form></header>
+    <ol>{% for i in checklist["items"] %}
+      <li class="{{ 'done' if i.done }}"><a href="{{ i.href }}"><span class="dot">{% if i.done %}{{ ic('check') }}{% endif %}</span><span><b>{{ i.title }}</b><small>{{ i.sub }}</small></span></a></li>{% endfor %}
+    </ol>
+  </section>
+  {% endif %}
+
+  {% if stats.n %}
+  <section class="summary" aria-label="Summary">
+    <div class="card tile {{ 'alert' if stats.waiting }}"><small>Needs a person</small><b class="num">{{ stats.waiting }}</b><em>{{ 'waiting for a reply' if stats.waiting else 'all clear' }}</em></div>
+    <div class="card tile"><small>Replied, 7 days</small><b class="num">{{ stats.replied_week }}</b><em>{{ (stats.auto_pct|string + '% sent automatically') if can_post else 'checked and sent by you' }}</em></div>
+    <div class="card tile"><small>Average rating</small><b class="num">{{ stats.avg }}</b><em>last {{ stats.n }} reviews</em></div>
+    <div class="card dist"><small><span>Rating spread</span><span class="num">{{ stats.n }} reviews</span></small>
+      {% for d in stats.dist %}<div class="row {{ 'low' if d.stars<=2 and d.n }}"><span class="num">{{ d.stars }}</span><div class="track"><div class="fill" style="width:{{ d.pct }}%"></div></div><span class="num">{{ d.n }}</span></div>{% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  {% for r in reviews %}
+  {% set a = r.analysis or {} %}
+  {% set sev = 'neg' if (r.rating or 0) <= 2 else 'flag' if (r.status=='needs_human' and r.reasons) or r.status=='error' else 'done' if r.status in ('posted','dry_run_posted','skipped','replied_on_google') else '' %}
+  <article id="r{{ r.id }}" class="card rv {{ sev }} {{ 'focus' if focus == r.id }}">
+    <div class="pane">
+      <div class="who"><div class="av">{{ (r.reviewer or '?')[0]|upper }}</div>
+        <div><b>{{ r.reviewer or 'Anonymous' }}</b><small>{{ r.created_at|ago }}</small></div>
+        <div class="stars" role="img" aria-label="{{ r.rating }} out of 5 stars">{% for n in range(1,6) %}{{ star(n <= (r.rating or 0)) }}{% endfor %}</div></div>
+      <p class="txt {{ 'none' if not r.text }}">{{ r.text or 'Rating only, no written review' }}</p>
+      <div class="chips">
+        {% if a.sentiment %}<span class="chip {{ 'pos' if 'positive' in a.sentiment else 'neg' if a.sentiment=='negative' else '' }}">{{ a.sentiment.replace('_',' ') }}</span>{% endif %}
+        {% if r.status=='needs_human' and not r.reasons %}<span class="chip pos">looks safe to send</span>{% endif %}
+        {% for t in (a.topics or [])[:5] %}<span class="chip">{{ t }}</span>{% endfor %}
+      </div>
+      {% if r.reasons and r.status=='needs_human' %}
+      <div class="why"><b>{{ ic('alert') }}Why a person is needed</b><ul>{% for x in r.reasons|unique %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+    </div>
+
+    <div class="pane reply">
+     {% if r.status in ('needs_human','error') %}
+      <form method=post action="/review/{{ r.id }}/approve">
+        <div class="lab"><span class="ai">{{ ic('spark') }}{{ 'Draft reply' if r.draft else 'Your reply' }}</span><span class="cc num"></span></div>
+        <textarea id="t{{ r.id }}" name=text maxlength=4000 aria-label="Reply to {{ r.reviewer }}" placeholder="Write your reply here, or press Redraft" oninput="cc(this)">{{ r.draft or '' }}</textarea>
+        <div class="acts">
+          {% if can_post %}<button class="btn pri" data-busy="Posting…"><span>{{ 'Approve (test)' if cfg.policy.dry_run else 'Post to Google' }}</span></button>
+          {% else %}<button class="btn pri" type="button" onclick="copyReply(this,'{{ cfg.source.google_reply_url or 'https://business.google.com/reviews' }}')">{{ ic('copy') }}<span>Copy and open Google</span></button>
+          <button class="btn" formaction="/review/{{ r.id }}/posted" title="Click once you've pasted the reply into Google">{{ ic('check') }}I've posted it</button>{% endif %}
+          <button class="btn" formaction="/review/{{ r.id }}/regenerate" formnovalidate data-busy="Writing…">{{ ic('refresh') }}<span>Redraft</span></button>
+          <button class="btn quiet danger sp" formaction="/review/{{ r.id }}/skip" formnovalidate onclick="return confirm('Skip without replying? You can bring it back later.')">Skip</button>
+        </div>
+      </form>{% if r.error %}<div class="err">{{ r.error }}</div>{% endif %}
+     {% elif r.status=='auto_scheduled' %}
+      <div class="lab"><span class="ai">{{ ic('clock') }}Scheduled reply</span></div>
+      <div class="sent">{{ r.final_reply }}</div>
+      <div class="meta"><span>Posts automatically {{ r.scheduled_at|ago(future=True) }}</span>
+        <form method=post action="/review/{{ r.id }}/hold" style="margin-left:auto"><button class="btn quiet danger">Hold for a person</button></form></div>
+     {% elif r.status=='replied_on_google' %}
+      <div class="lab"><span>Already answered</span></div>
+      <p class="txt none">This review was answered on Google directly, so nothing will be posted from here.</p>
+     {% else %}
+      <div class="lab"><span>{{ 'Skipped' if r.status=='skipped' else 'Reply' }}</span></div>
+      {% if r.final_reply %}<div class="sent">{{ r.final_reply }}</div>{% endif %}
+      <div class="meta">{% if r.status=='dry_run_posted' %}<span class="chip">test only</span>{% elif r.status=='posted' %}<span class="chip pos">done</span>{% endif %}
+        {% if r.posted_by %}<span>by {{ 'a person' if r.posted_by=='human' else 'automation' }}, {{ r.posted_at|ago }}</span>{% endif %}
+        {% if r.status=='skipped' or (r.status=='posted' and not can_post) %}<form method=post action="/review/{{ r.id }}/reopen" style="margin-left:auto"><button class="btn quiet">Reopen</button></form>{% endif %}</div>
+     {% endif %}
+    </div>
+  </article>
+  {% else %}
+  <div class="card empty">
+    {% if tab == 'needs_human' and not stats.n %}
+      {{ ic('inbox') }}<h3>No reviews yet</h3>
+      <p>Copy a review from your Google Business Profile and add it. You'll get a drafted reply in a few seconds.</p>
+      <p style="margin-top:16px"><a class="btn pri" href="/import">{{ ic('plus') }}Add your first review</a></p>
+    {% elif tab == 'needs_human' %}
+      {{ ic('check') }}<h3>All caught up</h3><p>No reviews are waiting for you.</p>
+    {% else %}
+      {{ ic('list') }}<h3>Nothing here yet</h3><p>Reviews will show up here.</p>
+    {% endif %}
+  </div>
+  {% endfor %}
+{% endblock %}

@@ -1,0 +1,47 @@
+<script>
+(function(){
+  var $=function(s,r){return (r||document).querySelector(s)}, $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+
+  /* copy helpers */
+  window.copyText=function(txt,done){
+    if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(txt).then(done)}
+    else{var t=document.createElement('textarea');t.value=txt;document.body.appendChild(t);t.select();document.execCommand('copy');document.body.removeChild(t);done()}};
+  window.copyReply=function(b,url){
+    var t=b.closest('form').querySelector('textarea'),s=b.querySelector('span'),o=s.textContent;
+    copyText(t.value,function(){s.textContent='Copied';setTimeout(function(){s.textContent=o},1800)});
+    if(url){window.open(url,'_blank','noopener')}};
+
+  /* character counter + Ctrl+Enter */
+  window.cc=function(t){var f=t.closest('form'),s=f&&f.querySelector('.cc');if(s)s.textContent=t.value.length+' characters'};
+  $$('textarea').forEach(function(t){cc(t);
+    t.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();var b=t.closest('form').querySelector('.btn.pri');if(b)b.click()}})});
+
+  /* busy state: the button says what is happening while the AI works */
+  document.addEventListener('submit',function(e){
+    var b=e.submitter||$('button.btn.pri',e.target); if(!b||b.type==='button')return;
+    var label=b.getAttribute('data-busy')||'Working…';
+    setTimeout(function(){b.classList.add('busy');b.disabled=true;b.setAttribute('aria-busy','true');
+      var sp=b.querySelector('span'); if(sp){sp.textContent=label}else{b.appendChild(document.createTextNode(label))}},0)});
+
+  /* toasts fade out by themselves */
+  $$('.toast').forEach(function(t){setTimeout(function(){t.classList.add('gone')},7000)});
+  $$('.toast .x').forEach(function(x){x.addEventListener('click',function(){x.parentNode.classList.add('gone')})});
+
+  /* tone preset buttons fill a text box */
+  $$('[data-fill]').forEach(function(b){b.addEventListener('click',function(){
+    var t=$(b.getAttribute('data-fill'));if(t){t.value=b.getAttribute('data-value');t.dispatchEvent(new Event('input'))}
+    $$('[data-fill="'+b.getAttribute('data-fill')+'"]').forEach(function(o){o.classList.toggle('on',o===b)})})});
+
+  /* scroll to the review that was just added or changed */
+  var f=$('.rv.focus');if(f){f.scrollIntoView({block:'center'})}
+
+  /* theme and sidebar (only on pages that have them) */
+  var r=document.documentElement, th=$('#theme');
+  if(th)th.addEventListener('click',function(){
+    var cur=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    var n=cur==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('theme',n)}catch(e){}});
+  var cb=$('#collapse');
+  if(cb){var sync=function(){var m=r.classList.contains('rail-min');cb.setAttribute('aria-expanded',!m);cb.title=m?'Expand sidebar':'Collapse sidebar';cb.setAttribute('aria-label',cb.title)};
+    sync();cb.addEventListener('click',function(){r.classList.toggle('rail-min');try{localStorage.setItem('rail',r.classList.contains('rail-min')?'min':'open')}catch(e){}sync()})}
+})();
+</script>

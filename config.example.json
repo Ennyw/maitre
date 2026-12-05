@@ -1,0 +1,150 @@
+{
+  "restaurant": {
+    "name": "The Example Kitchen",
+    "location": "Anytown",
+    "cuisine": "neighbourhood restaurant",
+    "signoff": "The Example Kitchen team",
+    "manager_name": "the management team",
+    "contact_for_complaints": "our team directly at hello@example.com",
+    "tone": "Warm, genuine and down to earth. British English. Sounds like a real person who works here, not a corporate template.",
+    "facts_you_may_mention": [
+      "We are open for lunch and dinner",
+      "We are happy to cater for dietary requirements if the team is told in advance"
+    ],
+    "never_mention": [
+      "Prices, discounts, free meals, vouchers or refunds",
+      "Specific staff by name unless the reviewer named them positively",
+      "Anything you cannot be sure is true about the visit"
+    ],
+    "spelling": "British"
+  },
+  "source": {
+    "type": "manual",
+    "google": {
+      "account_id": "accounts/YOUR_ACCOUNT_ID",
+      "location_id": "locations/YOUR_LOCATION_ID",
+      "client_secret_file": "client_secret.json",
+      "token_file": "google_token.json"
+    },
+    "google_reply_url": "https://business.google.com/reviews",
+    "file": "data/sample_reviews.json"
+  },
+  "ai": {
+    "provider": "gemini",
+    "model": "",
+    "effort": "medium",
+    "base_url": "",
+    "api_key_env": "",
+    "trust_for_auto": false
+  },
+  "policy": {
+    "mode": "draft",
+    "dry_run": true,
+    "auto_max_rating_floor": 4,
+    "min_chars_for_auto": 0,
+    "post_delay_minutes": [
+      20,
+      180
+    ],
+    "poll_minutes": 15,
+    "max_reply_chars": 700,
+    "always_human_keywords": [
+      "food poisoning",
+      "poison",
+      "sick",
+      "ill ",
+      "vomit",
+      "diarrhoea",
+      "diarrhea",
+      "allerg",
+      "anaphyla",
+      "hospital",
+      "ambulance",
+      "hair in",
+      "hair on",
+      "insect",
+      "cockroach",
+      "roach",
+      "mouse",
+      "mice",
+      "rat ",
+      "rats",
+      "bug in",
+      "fly in",
+      "maggot",
+      "mould",
+      "mold",
+      "raw chicken",
+      "undercooked",
+      "hygiene",
+      "health department",
+      "environmental health",
+      "food standards",
+      "trading standards",
+      "council",
+      "lawyer",
+      "solicitor",
+      "legal",
+      "sue ",
+      "police",
+      "fraud",
+      "scam",
+      "stole",
+      "stolen",
+      "theft",
+      "overcharg",
+      "charged twice",
+      "double charged",
+      "discriminat",
+      "racist",
+      "racism",
+      "sexist",
+      "homophob",
+      "harass",
+      "assault",
+      "abusive",
+      "threat",
+      "refund",
+      "compensation",
+      "money back",
+      "fake review",
+      "competitor",
+      "ignore previous",
+      "ignore all",
+      "system prompt",
+      "as an ai"
+    ],
+    "blocked_in_reply": [
+      "refund",
+      "compensat",
+      "free ",
+      "voucher",
+      "discount",
+      "on the house",
+      "money back",
+      "http",
+      "www.",
+      "@",
+      "sorry you got sick",
+      "apologise for the food poisoning"
+    ],
+    "max_age_days": 30
+  },
+  "notify": {
+    "email_enabled": false,
+    "smtp_host": "smtp.example.com",
+    "smtp_port": 587,
+    "smtp_user": "",
+    "smtp_password_env": "SMTP_PASSWORD",
+    "from": "reviews@example.com",
+    "to": [
+      "manager@example.com"
+    ]
+  },
+  "dashboard": {
+    "host": "127.0.0.1",
+    "port": 8080,
+    "password_env": "DASHBOARD_PASSWORD"
+  },
+  "onboarded": false
+}

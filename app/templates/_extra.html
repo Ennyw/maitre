@@ -1,0 +1,80 @@
+<style>
+/* busy buttons, toasts */
+.btn[disabled]{opacity:.7;cursor:progress}
+.btn.busy::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:var(--rs);margin-bottom:18px;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:var(--shadow);transition:opacity .4s,transform .4s,margin .4s,max-height .4s;max-height:80px}
+.toast .x{margin-left:auto;background:none;border:0;color:inherit;opacity:.6;font-size:18px;line-height:1;padding:0 4px}
+.toast.gone{opacity:0;transform:translateY(-6px);max-height:0;margin:0;padding:0;overflow:hidden}
+.rv.focus{box-shadow:0 0 0 2px var(--accent),var(--shadow)}
+
+/* setup checklist */
+.check{padding:18px 22px;margin-bottom:22px;display:grid;gap:14px}
+.check header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.check h3{font-size:20px}
+.check .meter{height:6px;border-radius:9px;background:var(--bg);flex:1;overflow:hidden;max-width:200px;min-width:80px}
+.check .meter i{display:block;height:100%;background:var(--accent);border-radius:9px}
+.check ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.check li a{display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border:1px solid var(--line);border-radius:var(--rs);text-decoration:none;color:var(--ink);transition:.15s;height:100%}
+.check li a:hover{border-color:var(--accent)}
+.check li.done a{color:var(--muted);background:var(--surface-2)}
+.check .dot{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line2);display:grid;place-items:center;flex:none;margin-top:1px}
+.check li.done .dot{background:var(--accent);border-color:var(--accent);color:var(--on-brand)}
+.check .dot svg{width:12px;height:12px;stroke-width:3}
+.check small{display:block;color:var(--muted);font-size:12.5px;line-height:1.35;font-weight:400}
+.check li.done b{text-decoration:line-through;text-decoration-color:var(--line2)}
+
+/* option cards and tone cards */
+.opts{display:grid;gap:12px}.opts.two{grid-template-columns:1fr 1fr}
+.opt{display:block;position:relative;cursor:pointer}
+.opt input{position:absolute;opacity:0;inset:0;cursor:pointer;margin:0}
+.opt .box,.tone{display:block;border:1px solid var(--line);border-radius:var(--r);padding:15px 17px;background:var(--surface);transition:.15s;text-align:left;width:100%}
+.opt:hover .box,.tone:hover{border-color:var(--line2)}
+.opt input:checked+.box,.tone.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.opt input:focus-visible+.box{box-shadow:var(--focus)}
+.opt input:disabled+.box{opacity:.5;cursor:not-allowed}
+.opt b,.tone b{display:flex;align-items:center;gap:8px;font-size:15px}
+.opt small,.tone small{display:block;color:var(--muted);font-size:13px;margin-top:3px;line-height:1.45;font-weight:400}
+.pill{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:var(--tint);color:var(--accent)}
+.tones{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tone{font:inherit;color:var(--ink);cursor:pointer}
+.tone q{display:block;margin-top:8px;font:italic 14px/1.45 var(--serif);color:var(--muted);quotes:none}
+
+/* setup wizard */
+.wiz{min-height:100%;display:grid;grid-template-rows:auto 1fr;background:var(--bg)}
+.wiz-top{display:flex;align-items:center;gap:14px;padding:18px 28px}
+.wiz-top .mark{width:34px;height:34px;font-size:19px}
+.wiz-top strong{font:500 20px var(--serif)}
+.wiz-top .skip{margin-left:auto;color:var(--muted);font-size:13px;text-decoration:none}.wiz-top .skip:hover{color:var(--ink)}
+.wiz-main{display:grid;place-items:start center;padding:10px 20px 70px}
+.wiz-card{width:min(680px,100%);padding:34px 38px}
+.steps{display:flex;gap:6px;margin-bottom:26px}.steps i{flex:1;height:4px;border-radius:9px;background:var(--line)}.steps i.on{background:var(--accent)}
+.wiz-card h2{font-size:32px;letter-spacing:-.015em;margin-bottom:6px}
+.wiz-card .lead{color:var(--muted);margin:0 0 24px;font-size:15.5px}
+.nav2{display:flex;align-items:center;gap:10px;margin-top:26px}.nav2 .sp{margin-left:auto}
+.how{display:grid;gap:16px;margin:0 0 6px;padding:0;list-style:none}
+.how li{display:flex;gap:14px;align-items:flex-start}
+.how .n{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font:500 15px var(--serif);flex:none}
+.how b{display:block}.how span{color:var(--muted);font-size:14px}
+.help{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--rs);padding:13px 15px;margin-top:14px;font-size:13.5px;color:var(--muted)}
+.help b{color:var(--ink)}.help ol{margin:6px 0 0;padding-left:18px}.help li{margin:2px 0}
+.ok-line{color:var(--accent);font-weight:650;display:flex;align-items:center;gap:6px}
+
+/* star picker */
+.pick{display:inline-flex;flex-direction:row-reverse;gap:2px;position:relative}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick label{cursor:pointer;color:var(--star-off);transition:.1s;display:block}
+.pick label svg{width:34px;height:34px;fill:currentColor;stroke:none;display:block}
+.pick label:hover,.pick label:hover~label,.pick input:checked~label{color:var(--star)}
+.pick input:focus-visible+label{outline:2px solid var(--accent);border-radius:6px}
+
+/* collapsible sections, sticky save bar */
+details.adv{border:1px solid var(--line);border-radius:var(--r);margin-bottom:18px;background:var(--surface);box-shadow:var(--shadow)}
+details.adv>summary{cursor:pointer;padding:16px 22px;font:500 20px var(--serif);list-style:none;display:flex;align-items:center;gap:10px}
+details.adv>summary::-webkit-details-marker{display:none}
+details.adv>summary::after{content:"+";margin-left:auto;font:400 22px sans-serif;color:var(--muted)}
+details.adv[open]>summary::after{content:"–"}
+details.adv>div{padding:0 22px 22px}
+.savebar{position:sticky;bottom:0;margin:0 -36px -90px;padding:14px 36px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;gap:10px;align-items:center;z-index:4}
+@media (max-width:700px){.opts.two,.tones{grid-template-columns:1fr}.wiz-card{padding:24px 20px}.savebar{margin:0 -16px -70px;padding:12px 16px}}
+</style>

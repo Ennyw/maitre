@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h2>Which restaurant?</h2><p>This Google account manages more than one listing. Pick the one to answer reviews for.</p></div></div>
+{% if locs %}
+<form method=post action="/google/choose" class="form" style="max-width:640px">
+  <input type=hidden name=next value="{{ next_ }}">
+  <div class="opts">
+    {% for l in locs %}<label class="opt"><input type=radio name=i value="{{ loop.index0 }}" {{ 'checked' if loop.first }}><span class="box"><b>{{ l.title }}</b>{% if l.where %}<small>{{ l.where }}</small>{% endif %}</span></label>{% endfor %}
+  </div>
+  <div class="acts" style="margin-top:0"><button class="btn pri"><span>Use this one</span></button></div>
+</form>
+{% else %}
+<div class="card empty"><h3>Nothing to choose</h3><p><a href="/google/connect?next={{ next_ }}">Sign in with Google again</a></p></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,42 @@
+{% include "_head.html" %}
+<body>
+{% from "_icons.html" import ic, star %}
+<div class="shell">
+<aside class="rail">
+  <div class="brand"><div class="mark" aria-hidden="true">M</div><div><h1>{{ cfg.restaurant.name }}</h1><small>{{ product }}</small></div></div>
+
+  <nav class="nav" aria-label="Main">
+    {% for key,label,icon in tabs %}
+    <a class="{{ 'on' if page=='dashboard' and key==tab }} {{ 'hot' if key=='needs_human' and counts.needs_human }}" href="/?tab={{ key }}" title="{{ label }}">{{ ic(icon) }}<span class="lbl">{{ label }}</span>{% if counts[key] %}<span class="ct num">{{ counts[key] }}</span>{% endif %}</a>
+    {% endfor %}
+    <a class="{{ 'on' if page=='import' }}" href="/import" title="Add reviews">{{ ic('plus') }}<span class="lbl">Add reviews</span></a>
+    <a class="{{ 'on' if page=='settings' }}" href="/settings" title="Settings">{{ ic('gear') }}<span class="lbl">Settings</span></a>
+  </nav>
+
+  {% if can_post %}<div class="group"><span>Replies</span>
+    <div class="seg">
+      <form method=post action="/toggle"><input type=hidden name=set value="mode:draft"><button class="{{ 'on' if cfg.policy.mode=='draft' }}">Approve all</button></form>
+      <form method=post action="/toggle"><input type=hidden name=set value="mode:auto"><button class="{{ 'on' if cfg.policy.mode=='auto' }}">Auto safe</button></form>
+    </div>
+    <p class="hint">{{ 'A person approves every reply.' if cfg.policy.mode=='draft' else 'Clean 4 to 5 star reviews are answered automatically. The rest wait for a person.' }}</p>
+  </div>
+
+  <div class="group"><span>Google</span>
+    <div class="seg">
+      <form method=post action="/toggle"><input type=hidden name=set value="dry_run:1"><button class="{{ 'on' if cfg.policy.dry_run }}">Test</button></form>
+      <form method=post action="/toggle" onsubmit="return confirm('Go live? Replies will be posted publicly on Google.')"><input type=hidden name=set value="dry_run:0"><button class="live {{ 'on' if not cfg.policy.dry_run }}">Live</button></form>
+    </div>
+  </div>
+
+{% endif %}
+  <div class="foot">
+    <button class="ghost theme" id="theme" type="button" aria-label="Toggle dark mode">{{ ic('moon','moon') }}{{ ic('sun','sun') }}<span>Theme</span></button>
+    <button class="ghost collapse" id="collapse" type="button" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">{{ ic('chev') }}<span>Collapse</span></button>
+  </div>
+</aside>
+
+<main class="work">{% block content %}{% endblock %}</main>
+</div>
+
+{% include "_scripts.html" %}
+</body></html>

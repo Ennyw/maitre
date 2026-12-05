@@ -1,0 +1,7 @@
+.env
+config.json
+reviews.db
+google_token.json
+client_secret.json
+.venv/
+__pycache__/

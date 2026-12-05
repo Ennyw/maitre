@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_icons.html" import ic %}
+{% block content %}
+<div class="head"><div><h2>Add a review</h2><p>Copy it from Google, paste it here, and a reply is drafted for you.</p></div></div>
+{% if msg %}<div class="toast" role="status"><span>{{ msg }}</span><button class="x" type="button" aria-label="Dismiss">×</button></div>{% endif %}
+
+<div class="grid2" style="align-items:start;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)">
+  <form method=post action="/import" class="card form" style="padding:26px 28px">
+    <div>
+      <div style="font-weight:600;font-size:13px;margin-bottom:8px">How many stars?</div>
+      <div class="pick" role="radiogroup" aria-label="Star rating">
+        {% for n in (5,4,3,2,1) %}<input type=radio name=rating id="s{{ n }}" value="{{ n }}" {{ 'checked' if n == 5 }}><label for="s{{ n }}" title="{{ n }} star{{ 's' if n > 1 }}"><svg viewBox="0 0 24 24"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg></label>{% endfor %}
+      </div>
+    </div>
+    <label>Reviewer's name<input name=reviewer required autocomplete=off placeholder="e.g. Hannah B"></label>
+    <label>What they wrote<small>Leave empty if they only left stars.</small><textarea name=text rows=6 autofocus placeholder="Paste the review here"></textarea></label>
+    <div class="acts" style="margin-top:0"><button class="btn pri" data-busy="Writing a reply…">{{ ic('spark') }}<span>Draft a reply</span></button></div>
+  </form>
+
+  <aside class="card" style="padding:22px 24px">
+    <h3 style="margin-bottom:10px">Where do I find reviews?</h3>
+    <ol style="margin:0;padding-left:20px;color:var(--muted);display:grid;gap:8px">
+      <li>Open <b style="color:var(--ink)">business.google.com</b> and choose your restaurant.</li>
+      <li>Click <b style="color:var(--ink)">Read reviews</b>.</li>
+      <li>Copy the name, the stars and the text of each new review.</li>
+    </ol>
+    <p style="color:var(--muted);font-size:13px;margin:14px 0 0">Tip: reviews with a drafted reply marked <span class="chip pos">looks safe to send</span> can usually go out as they are.</p>
+  </aside>
+</div>
+
+<details class="adv" style="margin-top:22px">
+  <summary>Add several at once</summary>
+  <div>
+    <p class="sub">One review per line, written as <code>Name | stars | review text</code>.</p>
+    <form method=post action="/import/bulk" class="form">
+      <textarea name=bulk rows=6 placeholder="Hannah B | 5 | Lovely anniversary meal, we were looked after brilliantly.&#10;Gareth L | 2 | Waited over an hour for mains."></textarea>
+      <div class="acts" style="margin-top:0"><button class="btn pri" data-busy="Drafting…"><span>Add all</span></button></div>
+    </form>
+  </div>
+</details>
+<style>@media (max-width:900px){.grid2[style*="1.5fr"]{grid-template-columns:1fr!important}}</style>
+{% endblock %}

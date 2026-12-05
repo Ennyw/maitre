@@ -1,0 +1,167 @@
+{% include "_head.html" %}
+{% from "_icons.html" import ic %}
+{% set r = cfg.restaurant %}
+{% set prov = cfg.ai.provider %}
+<body>
+<style>
+  .panel{display:none}
+  .fld{font-weight:600;color:var(--ink);display:flex;flex-direction:column;gap:6px}
+  .fld input,.fld select,.fld textarea{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:400}
+  .fld textarea{font:12.5px/1.4 ui-monospace,Menlo,Consolas,monospace}
+  .wiz-card:has(input[value=claude]:checked) .p-claude,.wiz-card:has(input[value=gemini]:checked) .p-gemini,
+  .wiz-card:has(input[value=groq]:checked) .p-groq,.wiz-card:has(input[value=local]:checked) .p-local,
+  .wiz-card:has(input[value=google]:checked) .p-google{display:block}
+  .err-line{color:var(--warn);font-weight:650;display:flex;gap:6px;align-items:center}
+</style>
+<div class="wiz">
+  <div class="wiz-top">
+    <div class="mark" aria-hidden="true">M</div><strong>{{ product }}</strong>
+    <form method=post action="/welcome/skip" style="margin-left:auto"><button class="btn quiet">Skip setup</button></form>
+  </div>
+  <div class="wiz-main"><div class="card wiz-card">
+    <div class="steps" role="img" aria-label="Step {{ step }} of {{ steps }}">{% for i in range(1, steps + 1) %}<i class="{{ 'on' if i <= step }}"></i>{% endfor %}</div>
+    {% if msg %}<div class="help" style="margin:0 0 18px" role="status">{{ msg }}</div>{% endif %}
+
+    {% if step == 1 %}
+    <h2>Welcome to {{ product }}</h2>
+    <p class="lead">Your Google reviews, answered in your restaurant's own voice. Setup takes about three minutes.</p>
+    <ol class="how">
+      <li><span class="n">1</span><div><b>Sign in with Google</b><span>Your reviews arrive by themselves. No copying and pasting.</span></div></li>
+      <li><span class="n">2</span><div><b>Replies write themselves</b><span>Each one mentions what the guest actually said and sounds like you, not a template.</span></div></li>
+      <li><span class="n">3</span><div><b>Only the tricky ones reach you</b><span>Happy reviews are answered automatically. Low ratings, illness, allergies and complaints wait for a person.</span></div></li>
+    </ol>
+    <div class="nav2"><a class="btn pri sp" href="/welcome/2">Get started</a></div>
+
+    {% elif step == 2 %}
+    <h2>Tell us about your restaurant</h2>
+    <p class="lead">Replies are written as your team, so a few details go a long way.</p>
+    <form method=post action="/welcome/2" class="form">
+      <div class="grid2">
+        <label>Restaurant name<input name=r_name value="{{ r.name }}" required></label>
+        <label>Town or area<input name=r_location value="{{ r.location }}" placeholder="e.g. Cardiff"></label>
+      </div>
+      <label>What kind of place is it?<input name=r_cuisine value="{{ r.cuisine }}" placeholder="e.g. family grill with a salad bar"></label>
+      <label>How should unhappy guests contact you?<small>An email address or phone number. It appears in replies to complaints.</small>
+        <input name=r_contact value="{{ '' if ('example.com' in r.contact_for_complaints or 'add the real' in r.contact_for_complaints) else r.contact_for_complaints }}" placeholder="e.g. manager@yourrestaurant.com"></label>
+      <div>
+        <div style="font-weight:600;font-size:13px;margin-bottom:8px">How should replies sound?</div>
+        <div class="tones">
+          {% for k, name, text, sample in tones %}
+          <label class="opt"><input type=radio name=tone_key value="{{ k }}" {{ 'checked' if tone_now == k or (tone_now == 'keep' and loop.first) }}><span class="box"><b>{{ name }}</b><q>{{ sample }}</q></span></label>
+          {% endfor %}
+        </div>
+      </div>
+      <label>Spelling<select name=r_spelling><option {{ 'selected' if r.spelling != 'American' }}>British</option><option {{ 'selected' if r.spelling == 'American' }}>American</option></select></label>
+      <div class="nav2"><a class="btn quiet" href="/welcome/1">Back</a><button class="btn pri sp" data-busy="Saving…"><span>Continue</span></button></div>
+    </form>
+
+    {% elif step == 3 %}
+    <h2>Choose the AI that writes replies</h2>
+    <p class="lead">You can change this any time in Settings. Not sure? Gemini has a generous free tier.</p>
+    {% set cur = prov if prov in ('claude', 'gemini', 'groq', 'local') else 'later' %}
+    <form method=post action="/welcome/3" class="form" id="aiform">
+      <div class="opts">
+        <label class="opt"><input type=radio name=ai_choice value=gemini {{ 'checked' if cur == 'gemini' }}><span class="box"><b>Google Gemini <span class="pill">Free tier</span></b><small>A free daily allowance that comfortably covers a restaurant's reviews. Reviews pass through Google.</small></span></label>
+        <label class="opt"><input type=radio name=ai_choice value=claude {{ 'checked' if cur == 'claude' }}><span class="box"><b>Claude <span class="pill">Best replies</span></b><small>Costs a fraction of a penny per reply. Needs a key from an Anthropic account.</small></span></label>
+        <label class="opt"><input type=radio name=ai_choice value=groq {{ 'checked' if cur == 'groq' }}><span class="box"><b>Groq <span class="pill">Free tier</span></b><small>Fast, with a free daily allowance. Reviews pass through that company.</small></span></label>
+        <label class="opt"><input type=radio name=ai_choice value=local {{ 'checked' if cur == 'local' }}><span class="box"><b>On this computer <span class="pill">Private</span></b><small>Runs with Ollama. Nothing leaves your PC. Needs a one-off download.</small></span></label>
+        <label class="opt"><input type=radio name=ai_choice value=later {{ 'checked' if cur == 'later' }}><span class="box"><b>I'll set this up later</b><small>You can still add reviews and write the replies yourself.</small></span></label>
+      </div>
+      <div class="panel p-gemini help">
+        <label class="fld">Your Gemini key<input type=password name=ai_key_gemini autocomplete=off placeholder="AIza…"></label>
+        <ol><li>Open <b>aistudio.google.com/app/apikey</b> and sign in with any Google account.</li>
+          <li>Press <b>Create API key</b>, copy it and paste it above.</li>
+          <li>The free tier needs no card. The key is kept in a private file on this computer.</li></ol>
+      </div>
+      <div class="panel p-claude help">
+        <label class="fld">Your Anthropic key<input type=password name=ai_key_claude autocomplete=off placeholder="sk-ant-…"></label>
+        <ol><li>Go to <b>console.anthropic.com</b> and sign in. Use a company account, not a personal one.</li>
+          <li>Open <b>API keys</b>, choose <b>Create key</b> and paste it above.</li>
+          <li>The key is kept in a private file on this computer. Already ran <code>ant auth login</code>? Leave it blank.</li></ol>
+      </div>
+      <div class="panel p-groq help">
+        <label class="fld">Your Groq key<input type=password name=ai_key_groq autocomplete=off placeholder="gsk_…"></label>
+        <ol><li>Sign up and create a key at <b>console.groq.com/keys</b>.</li>
+          <li>Paste it above. The free plan has daily limits, which is plenty for a few reviews a day.</li></ol>
+      </div>
+      <div class="panel p-local help">
+        <ol><li>Install <b>Ollama</b> from <b>ollama.com</b>.</li>
+          <li>Open a terminal and run <code>ollama pull llama3.2</code> (a few gigabytes, once).</li>
+          <li>Come back here and press <b>Save and test</b>.</li></ol>
+      </div>
+      {% if test_text %}
+      <div class="help" style="margin-top:0" role="status">
+        {% if test_ok %}<div class="ok-line">{{ ic('check') }}It works. Here's a sample reply:</div><q style="display:block;margin-top:8px;font:italic 15px/1.5 var(--serif);color:var(--ink);quotes:none">{{ test_text }}</q>
+        {% else %}<div class="err-line">{{ ic('alert') }}Not working yet</div><div style="margin-top:4px">{{ test_text }}</div>{% endif %}
+      </div>
+      {% endif %}
+      <div class="nav2"><a class="btn quiet" href="/welcome/2">Back</a>
+        <button class="btn" name=action value=test data-busy="Testing…"><span>Save and test</span></button>
+        <button class="btn pri sp" data-busy="Saving…"><span>Continue</span></button></div>
+    </form>
+
+    {% elif step == 4 %}
+    <h2>Connect your Google reviews</h2>
+    <p class="lead">Sign in once and {{ product }} finds your restaurant, collects new reviews and replies for you.</p>
+    <form method=post action="/welcome/4" class="form">
+      <div class="opts">
+        <label class="opt"><input type=radio name=source value=google {{ 'checked' if cfg.get('wants_google', True) }}><span class="box"><b>Sign in with Google <span class="pill">Automatic</span></b><small>Use the Google account that manages your Business Profile. We only ask to read and answer reviews.</small></span></label>
+        <label class="opt"><input type=radio name=source value=manual {{ 'checked' if not cfg.get('wants_google', True) }}><span class="box"><b>I'll paste reviews in by hand</b><small>A fallback that needs no sign-in. You copy each reply into Google yourself.</small></span></label>
+      </div>
+      <div class="panel p-google help">
+        {% if g.connected %}
+          <div class="ok-line">{{ ic('check') }}Connected</div><div style="margin-top:4px">Google is already linked. Press Continue.</div>
+        {% elif g.has_client %}
+          <div>Press <b>Continue</b> and Google will ask you to sign in and choose your restaurant.</div>
+        {% else %}
+          <b>One-off setup for Google (about five minutes)</b>
+          <ol><li>Open <b>console.cloud.google.com</b>, create a project, and turn on the <b>Google My Business API</b>, <b>My Business Account Management API</b> and <b>My Business Business Information API</b>.</li>
+            <li>Google must approve Business Profile API access for the project. Ask at <b>developers.google.com/my-business</b> and wait for their email.</li>
+            <li>Under <b>Credentials</b>, create an <b>OAuth client ID</b> of type <b>Desktop app</b>, then download its JSON file.</li>
+            <li>Open the file in Notepad and paste everything below.</li></ol>
+          <label class="fld" style="margin-top:10px">Contents of the JSON file<textarea name=client_json rows=5 placeholder='{"installed":{"client_id":"…"}}'></textarea></label>
+        {% endif %}
+        {% if g_error %}<div class="err-line" style="margin-top:10px">{{ ic('alert') }}{{ g_error }}</div>{% endif %}
+      </div>
+      <div class="nav2"><a class="btn quiet" href="/welcome/3">Back</a><button class="btn pri sp" data-busy="Opening Google…"><span>Continue</span></button></div>
+    </form>
+
+    {% elif step == 5 %}
+    <h2>What should always get a human look?</h2>
+    <p class="lead">These reviews are never answered without a person deciding first.</p>
+    <form method=post action="/welcome/5" class="form">
+      <div class="chips" style="gap:8px">
+        {% for t in ['Ratings under 4 stars', 'Illness, allergies and hygiene', 'Legal threats and refund requests', 'Complaints about staff', 'Questions that need a real answer', 'Anything the AI is unsure about'] %}<span class="chip">{{ ic('check') }} {{ t }}</span>{% endfor %}
+      </div>
+      <label>Anything else you want to check yourself?<small>Words that should always flag a review, separated by commas. For example a manager's name, or "birthday".</small>
+        <input name=extra_words placeholder="e.g. Steve, birthday, wedding"></label>
+      {% if g.connected %}
+      <div class="opts">
+        <label class="opt"><input type=radio name=mode value=auto {{ 'checked' if cfg.policy.mode == 'auto' or cfg.policy.dry_run }}><span class="box"><b>Reply to happy reviews automatically <span class="pill">Recommended</span></b><small>4 and 5 star reviews with nothing unusual are answered a little while after they arrive, like a person would. Everything else waits for you.</small></span></label>
+        <label class="opt"><input type=radio name=mode value=draft {{ 'checked' if cfg.policy.mode == 'draft' and not cfg.policy.dry_run }}><span class="box"><b>I check every reply first</b><small>Nothing is posted until you approve it.</small></span></label>
+      </div>
+      <label class="chk"><input type=checkbox name=live value=1 {{ 'checked' if not cfg.policy.dry_run }}>Post replies to Google for real. Leave this off to try things out first: replies are drafted and logged but nothing is posted.</label>
+      {% else %}
+      <div class="help" style="margin-top:0">Because you paste replies into Google yourself, you see every reply before it goes out. Connect Google any time from the dashboard to automate the happy ones.</div>
+      {% endif %}
+      <div class="nav2"><a class="btn quiet" href="/welcome/4">Back</a><button class="btn pri sp"><span>Finish</span></button></div>
+    </form>
+
+    {% else %}
+    <h2>You're all set</h2>
+    <p class="lead">{% if g.connected %}New reviews will appear on their own. Anything risky is marked for you.{% else %}Add a review and watch a reply appear. Anything risky will be marked for you.{% endif %}</p>
+    <div class="help" style="margin-top:0">
+      <ol style="list-style:none;padding:0;display:grid;gap:6px">
+        <li><b>{{ r.name }}</b>{% if r.location %}, {{ r.location }}{% endif %}</li>
+        <li>AI: <b>{{ {'claude': 'Claude', 'groq': 'Groq (free)', 'gemini': 'Gemini (free)', 'local': 'Ollama on this PC', 'offline': 'Not connected yet'}.get(prov, prov) }}</b></li>
+        <li>Reviews: <b>{{ 'Google, ' ~ ('replying automatically' if cfg.policy.mode == 'auto' else 'you approve each reply') ~ (' (test mode)' if cfg.policy.dry_run else '') if g.connected else 'Pasted in by you' }}</b></li>
+      </ol>
+    </div>
+    <div class="nav2"><a class="btn quiet" href="/welcome/5">Back</a>
+      <a class="btn" href="/">Go to dashboard</a>
+      {% if not g.connected %}<a class="btn pri" href="/import">Add your first review</a>{% endif %}</div>
+    {% endif %}
+  </div></div>
+</div>
+{% include "_scripts.html" %}
+</body></html>

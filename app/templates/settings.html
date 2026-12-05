@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% from "_icons.html" import ic %}
+{% block content %}
+<div class="head"><div><h2>Settings</h2><p>Change how replies sound, which AI writes them and what needs your attention.</p></div>
+  <div class="sp"><a class="btn quiet" href="/welcome/1">Run the setup guide again</a></div></div>
+{% if msg %}<div class="toast" role="status"><span>{{ msg }}</span><button class="x" type="button" aria-label="Dismiss">×</button></div>{% endif %}
+
+<form method=post action="/settings/save" class="form">
+
+<section class="card sec" id="restaurant">
+  <h3>Your restaurant</h3><p class="sub">Replies are written as your team.</p>
+  <div class="grid2">
+    <label>Name<input name=r_name value="{{ cfg.restaurant.name }}"></label>
+    <label>Town or area<input name=r_location value="{{ cfg.restaurant.location }}"></label>
+    <label>What kind of place is it?<input name=r_cuisine value="{{ cfg.restaurant.cuisine }}"></label>
+    <label>Sign-off<input name=r_signoff value="{{ cfg.restaurant.signoff }}"></label>
+  </div>
+  <label>How should unhappy guests contact you?<small>An email address or phone number. It appears in replies to complaints.</small><input name=r_contact value="{{ cfg.restaurant.contact_for_complaints }}"></label>
+  <div>
+    <div style="font-weight:600;font-size:13px;margin-bottom:8px">How should replies sound?</div>
+    <div class="tones">
+      {% for k, name, text, sample in tones %}
+      <button type="button" class="tone {{ 'on' if tone_now == k }}" data-fill="#tone" data-value="{{ text }}"><b>{{ name }}</b><q>{{ sample }}</q></button>
+      {% endfor %}
+    </div>
+  </div>
+  <label>Or describe it in your own words<textarea id=tone name=r_tone rows=3>{{ cfg.restaurant.tone }}</textarea></label>
+  <div class="grid3">
+    <label>Spelling<select name=r_spelling><option {{ 'selected' if cfg.restaurant.spelling != 'American' }}>British</option><option {{ 'selected' if cfg.restaurant.spelling == 'American' }}>American</option></select></label>
+  </div>
+  <div class="grid2">
+    <label>Things it can mention<small>One per line, e.g. "Free parking on site"</small><textarea name=r_facts rows=4>{{ cfg.restaurant.facts_you_may_mention|join('\n') }}</textarea></label>
+    <label>Things it must never mention<small>One per line</small><textarea name=r_never rows=4>{{ cfg.restaurant.never_mention|join('\n') }}</textarea></label>
+  </div>
+</section>
+
+<section class="card sec" id="ai">
+  <h3>The AI</h3>
+  <p style="margin:6px 0 14px"><span class="status {{ 'ok' if ai_status.ok else 'no' }}">{{ ic('check' if ai_status.ok else 'alert') }}{{ ai_status.label }}</span> <span class="sub" style="margin-left:6px">{{ ai_status.text }}</span></p>
+  <div class="grid3">
+    <label>Which AI
+      <select name=ai_provider>{% for v,l in providers %}<option value="{{ v }}" {{ 'selected' if cfg.ai.provider==v }}>{{ l }}</option>{% endfor %}</select></label>
+    <label>Model<small>Leave blank for the default</small><input name=ai_model value="{{ cfg.ai.model }}" list="claude-models"></label>
+    <label>Thoroughness (Claude)<small>Higher is slower and costs more</small>
+      <select name=ai_effort>{% for e in ('low','medium','high') %}<option {{ 'selected' if cfg.ai.effort==e }}>{{ e }}</option>{% endfor %}</select></label>
+  </div>
+  <datalist id="claude-models">{% for m in claude_models %}<option value="{{ m }}">{% endfor %}</datalist>
+  <div class="acts" style="margin-top:0"><button class="btn" formaction="/settings/test-ai" data-busy="Testing…">{{ ic('spark') }}<span>Save and test the AI</span></button></div>
+  {% if test_result %}<div class="help" style="margin-top:0">{{ test_result }}</div>{% endif %}
+  <details style="margin-top:4px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">Advanced AI options</summary>
+    <div class="grid2" style="margin-top:12px">
+      <label>Server address<small>Only for "other" servers. Leave blank to use the preset.</small><input name=ai_base_url value="{{ cfg.ai.base_url }}" placeholder="http://localhost:11434/v1"></label>
+      <label>Key variable name<small>The key itself is kept in the .env file, never in these settings.</small><input name=ai_key_env value="{{ cfg.ai.api_key_env }}" placeholder="GROQ_API_KEY"></label>
+    </div>
+    <label class="chk" style="margin-top:12px"><input type=checkbox name=ai_trust value=1 {{ 'checked' if cfg.ai.trust_for_auto }}>Let non-Claude models reply automatically (not recommended)</label>
+  </details>
+</section>
+
+<details class="adv" id="reviews" open>
+  <summary>Google reviews</summary>
+  <div class="form">
+    {% if g.connected %}
+    <p style="margin:0"><span class="status ok">{{ ic('check') }}Connected</span> <span class="sub" style="margin-left:6px">Reviews arrive on their own. Listing: {{ g.location }}</span></p>
+    <div class="acts" style="margin-top:0"><a class="btn" href="/google/connect?next=settings">Switch account or listing</a>
+      <button class="btn quiet danger" formaction="/google/disconnect" formnovalidate onclick="return confirm('Disconnect Google? Reviews will stop arriving on their own.')">Disconnect</button></div>
+    {% else %}
+    <p style="margin:0"><span class="status no">{{ ic('alert') }}Not connected</span> <span class="sub" style="margin-left:6px">Connect Google so reviews arrive and replies post by themselves.</span></p>
+    <div class="acts" style="margin-top:0">
+      {% if g.has_client %}<a class="btn pri" href="/google/connect?next=settings">Sign in with Google</a>
+      {% else %}<a class="btn pri" href="/welcome/4">Set up Google sign-in</a>{% endif %}</div>
+    {% endif %}
+    <details><summary style="cursor:pointer;color:var(--muted);font-size:13px">Advanced</summary>
+    <div class="grid2" style="margin-top:12px">
+      <label>How reviews arrive
+        <select name=s_type>{% for v,l in sources %}<option value="{{ v }}" {{ 'selected' if cfg.source.type==v }}>{{ l }}</option>{% endfor %}</select></label>
+      <label>Link behind "Copy and open Google"<input name=s_url value="{{ cfg.source.google_reply_url }}"></label>
+      <label>Google account ID<small>Only for the automatic connection</small><input name=g_account value="{{ cfg.source.google.account_id }}"></label>
+      <label>Google location ID<small>Only for the automatic connection</small><input name=g_location value="{{ cfg.source.google.location_id }}"></label>
+    </div>
+    </details>
+  </div>
+</details>
+
+<details class="adv" id="safety">
+  <summary>What needs a person</summary>
+  <div class="form">
+    <div class="grid3">
+      <label>Reply automatically only at this many stars or more<input type=number min=1 max=5 name=p_floor value="{{ cfg.policy.auto_max_rating_floor }}"></label>
+      <label>Ignore reviews older than (days)<input type=number min=1 name=p_age value="{{ cfg.policy.max_age_days }}"></label>
+      <label>Check for new reviews every (minutes)<input type=number min=1 name=p_poll value="{{ cfg.policy.poll_minutes }}"></label>
+      <label>Wait before auto-posting, at least (minutes)<input type=number min=0 name=p_dmin value="{{ cfg.policy.post_delay_minutes[0] }}"></label>
+      <label>Wait before auto-posting, at most (minutes)<input type=number min=0 name=p_dmax value="{{ cfg.policy.post_delay_minutes[1] }}"></label>
+      <label>Longest reply (characters)<input type=number min=100 max=4000 name=p_len value="{{ cfg.policy.max_reply_chars }}"></label>
+    </div>
+    <div class="grid2">
+      <label>Words that always need a person<small>One per line. Add a space after a word to match it exactly.</small><textarea name=p_kw rows=8>{{ cfg.policy.always_human_keywords|join('\n') }}</textarea></label>
+      <label>Words a reply must never contain<small>One per line</small><textarea name=p_block rows=8>{{ cfg.policy.blocked_in_reply|join('\n') }}</textarea></label>
+    </div>
+  </div>
+</details>
+
+<details class="adv" id="appearance">
+  <summary>Appearance</summary>
+  <div class="form">
+    <p class="sub" style="margin:0">Black and white by default. Pick a colour for your brand and the whole app follows, in light and dark mode.</p>
+    <div class="grid3">
+      <label>Colour in light mode<input type=color name=b_primary value="{{ brand.primary }}"></label>
+      <label>Colour in dark mode<input type=color name=b_accent value="{{ brand.accent_dark }}"></label>
+      <label>&nbsp;<button class="btn" formaction="/settings/reset-brand" formnovalidate>Reset to black and white</button></label>
+    </div>
+  </div>
+</details>
+
+<div class="savebar"><button class="btn pri" data-busy="Saving…"><span>Save settings</span></button><span class="sub" style="margin:0">Changes apply straight away.</span></div>
+</form>
+{% endblock %}
