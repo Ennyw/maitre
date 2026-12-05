@@ -6,8 +6,39 @@
 {% if msg %}<div class="toast" role="status"><span>{{ msg }}</span><button class="x" type="button" aria-label="Dismiss">×</button></div>{% endif %}
 
 <form method=post action="/settings/save" class="form">
+<div id="settings-start" data-anchor="{{ anchor or '' }}" data-msg="{{ 1 if msg else '' }}" hidden></div>
+<button type="button" id="sbBack" class="btn quiet" style="display:none;align-self:flex-start">← All settings</button>
 
-<section class="card sec" id="restaurant">
+<div id="tiles">
+  <h3 class="tile-h">The basics</h3>
+  <div class="tiles">
+    <button type="button" class="tile-btn" data-go="restaurant"><span class="ico">{{ ic('list') }}</span><b>Your restaurant</b>
+      <span class="st">{{ cfg.restaurant.name }}{% if cfg.restaurant.location %}, {{ cfg.restaurant.location }}{% endif %}</span></button>
+    <button type="button" class="tile-btn" data-go="ai"><span class="ico">{{ ic('spark') }}</span><b>The AI</b>
+      <span class="st {{ '' if ai_status.ok else 'warn' }}">{{ ai_status.label }}</span></button>
+    <button type="button" class="tile-btn" data-go="reviews"><span class="ico">{{ ic('inbox') }}</span><b>Google reviews</b>
+      <span class="st {{ '' if g.connected else 'warn' }}">{{ 'Connected' if g.connected else 'Not connected' }}</span></button>
+    <button type="button" class="tile-btn" data-go="alerts"><span class="ico">{{ ic('alert') }}</span><b>Alerts</b>
+      <span class="st">{{ 'On' if (cfg.notify.email_enabled or cfg.notify.telegram_enabled or cfg.notify.slack_enabled) else 'Not set up yet' }}</span></button>
+    <button type="button" class="tile-btn" data-go="voice"><span class="ico">{{ ic('user') }}</span><b>Your voice</b>
+      <span class="st">{{ voice_count }} example{{ '' if voice_count == 1 else 's' }} learned</span></button>
+    <button type="button" class="tile-btn" data-go="appearance"><span class="ico">{{ ic('sun') }}</span><b>Appearance</b>
+      <span class="st">Colours and theme</span></button>
+  </div>
+  <h3 class="tile-h">Advanced <small>You can leave these alone</small></h3>
+  <div class="tiles">
+    <button type="button" class="tile-btn" data-go="safety"><span class="ico">{{ ic('check') }}</span><b>What needs a person</b>
+      <span class="st">Auto-reply at {{ cfg.policy.auto_max_rating_floor }} stars and up</span></button>
+    <button type="button" class="tile-btn" data-go="limits"><span class="ico">{{ ic('clock') }}</span><b>Limits on automatic replies</b>
+      <span class="st">{{ ('Up to ' ~ cfg.policy.daily_post_cap ~ ' a day') if cfg.policy.daily_post_cap else 'No daily limit' }}</span></button>
+    <button type="button" class="tile-btn" data-go="reputation"><span class="ico">{{ ic('refresh') }}</span><b>Reputation.com</b>
+      <span class="st">{{ 'In use' if cfg.source.type == 'reputation' else 'Off' }}</span></button>
+    <button type="button" class="tile-btn" data-go="updates"><span class="ico">{{ ic('refresh') }}</span><b>Updates</b>
+      <span class="st">Version {{ upd.version }}</span></button>
+  </div>
+</div>
+
+<section class="card sec" id="restaurant" data-sec="restaurant">
   <h3>Your restaurant</h3><p class="sub">Replies are written as your team.</p>
   <div class="grid2">
     <label>Name<input name=r_name value="{{ cfg.restaurant.name }}"></label>
@@ -34,7 +65,7 @@
   </div>
 </section>
 
-<section class="card sec" id="ai">
+<section class="card sec" id="ai" data-sec="ai">
   <h3>The AI</h3>
   <p style="margin:6px 0 14px"><span class="status {{ 'ok' if ai_status.ok else 'no' }}">{{ ic('check' if ai_status.ok else 'alert') }}{{ ai_status.label }}</span> <span class="sub" style="margin-left:6px">{{ ai_status.text }}</span></p>
   <div class="grid3">
@@ -56,7 +87,7 @@
   </details>
 </section>
 
-<details class="adv" id="reputation" {{ 'open' if cfg.source.type == 'reputation' or anchor == 'reputation' }}>
+<details class="adv" id="reputation" data-sec="reputation" {{ 'open' if cfg.source.type == 'reputation' or anchor == 'reputation' }}>
   <summary>Reputation.com</summary>
   <div class="form">
     <input type=hidden name=rp_form value=1>
@@ -76,7 +107,7 @@
   </div>
 </details>
 
-<details class="adv" id="reviews" open>
+<details class="adv" id="reviews" data-sec="reviews" open>
   <summary>Google reviews</summary>
   <div class="form">
     {% if g.connected %}
@@ -101,7 +132,7 @@
   </div>
 </details>
 
-<details class="adv" id="safety">
+<details class="adv" id="safety" data-sec="safety">
   <summary>What needs a person</summary>
   <div class="form">
     <div class="grid3">
@@ -119,7 +150,7 @@
   </div>
 </details>
 
-<details class="adv" id="limits">
+<details class="adv" id="limits" data-sec="limits">
   <summary>Limits on automatic replies</summary>
   <div class="form">
     <p class="sub" style="margin:0">Extra brakes. People can still approve replies by hand at any time. The Paused switch in the sidebar stops all automatic posting at once.</p>
@@ -132,7 +163,7 @@
   </div>
 </details>
 
-<details class="adv" id="alerts" {{ 'open' if anchor=='alerts' }}>
+<details class="adv" id="alerts" data-sec="alerts" {{ 'open' if anchor=='alerts' }}>
   <summary>Alerts</summary>
   <div class="form">
     <input type=hidden name=n_form value="1">
@@ -162,7 +193,7 @@
   </div>
 </details>
 
-<details class="adv" id="updates" {{ 'open' if anchor=='updates' }}>
+<details class="adv" id="updates" data-sec="updates" {{ 'open' if anchor=='updates' }}>
   <summary>Updates</summary>
   <div class="form">
     <input type=hidden name=u_form value="1">
@@ -175,7 +206,7 @@
   </div>
 </details>
 
-<details class="adv" id="voice" {{ 'open' if anchor=='voice' }}>
+<details class="adv" id="voice" data-sec="voice" {{ 'open' if anchor=='voice' }}>
   <summary>Your voice</summary>
   <div class="form">
     <p class="sub" style="margin:0">Maitre writes better when it has seen how your team really replies. It also learns from every draft you edit before sending. {{ voice_count }} example{{ '' if voice_count == 1 else 's' }} learned so far.</p>
@@ -185,7 +216,7 @@
   </div>
 </details>
 
-<details class="adv" id="appearance">
+<details class="adv" id="appearance" data-sec="appearance">
   <summary>Appearance</summary>
   <div class="form">
     <p class="sub" style="margin:0">Black and white by default. Pick a colour for your brand and the whole app follows, in light and dark mode.</p>
@@ -199,4 +230,24 @@
 
 <div class="savebar"><button class="btn pri" data-busy="Saving…"><span>Save settings</span></button><span class="sub" style="margin:0">Changes apply straight away.</span></div>
 </form>
+<script>
+(function(){
+  var form=document.querySelector('form.form'); if(!form) return;
+  var secs=[].slice.call(form.querySelectorAll('[data-sec]')), ids=secs.map(function(s){return s.dataset.sec});
+  var tiles=document.getElementById('tiles'), back=document.getElementById('sbBack'), bar=form.querySelector('.savebar');
+  var meta=document.getElementById('settings-start');
+  form.classList.add('js-tabs');
+  function show(id){
+    var found=ids.indexOf(id)>-1;
+    secs.forEach(function(s){var on=found&&s.dataset.sec===id; s.classList.toggle('show',on); if(on&&s.tagName==='DETAILS') s.open=true;});
+    tiles.style.display=found?'none':''; back.style.display=found?'':'none'; bar.style.display=found?'':'none';
+    try{ if(found) sessionStorage.setItem('maitre-sec',id); else sessionStorage.removeItem('maitre-sec'); }catch(e){}
+    window.scrollTo(0,0);
+  }
+  tiles.addEventListener('click',function(e){var b=e.target.closest('[data-go]'); if(b){history.replaceState(null,'','#'+b.dataset.go); show(b.dataset.go);}});
+  back.addEventListener('click',function(){history.replaceState(null,'',location.pathname); show('');});
+  var last=''; try{ last=sessionStorage.getItem('maitre-sec')||''; }catch(e){}
+  show(meta.dataset.anchor || location.hash.slice(1) || (meta.dataset.msg ? last : ''));
+})();
+</script>
 {% endblock %}

@@ -33,6 +33,13 @@ class T(unittest.TestCase):
         self.assertNotIn("Show steps", cl.get("/").get_data(as_text=True))
         self.assertFalse(s.cfg.get("checklist_dismissed"))
 
+    def test_settings_opens_on_tiles_and_every_section_is_reachable(self):
+        _, cl = client()
+        page = cl.get("/settings").get_data(as_text=True)
+        for sec in ("restaurant", "ai", "reviews", "alerts", "voice", "appearance", "safety", "limits", "reputation", "updates"):
+            self.assertIn(f'data-go="{sec}"', page)
+            self.assertIn(f'data-sec="{sec}"', page)
+
     def test_settings_can_bring_it_back(self):
         _, cl = client()
         self.assertIn("Show the setup checklist", cl.get("/settings").get_data(as_text=True))

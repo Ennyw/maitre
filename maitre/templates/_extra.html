@@ -113,3 +113,15 @@ details.adv>div{padding:0 22px 22px}
 </style>
 
 <style>.plat{display:inline-block;padding:0 7px;border-radius:999px;background:var(--line,#e6e4dc);color:var(--ink,#111);font-size:11px;font-weight:600;letter-spacing:.02em}</style>
+<style>
+.tile-h{font:500 20px var(--serif);margin:6px 0 12px}.tile-h small{font:400 13px sans-serif;color:var(--muted);margin-left:8px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-bottom:28px}
+.tile-btn{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:8px;cursor:pointer;box-shadow:var(--shadow);color:var(--ink);font:inherit}
+.tile-btn:hover,.tile-btn:focus-visible{border-color:var(--accent);outline:none}
+.tile-btn .ico{width:38px;height:38px;border-radius:10px;background:var(--tint);color:var(--accent);display:grid;place-items:center}
+.tile-btn .ico svg{width:20px;height:20px}
+.tile-btn b{font:500 19px var(--serif)}
+.tile-btn .st{font-size:13px;color:var(--muted)}.tile-btn .st.warn{color:var(--warn);font-weight:600}
+.js-tabs [data-sec]{display:none}.js-tabs [data-sec].show{display:block}
+.js-tabs details.adv>summary{pointer-events:none}.js-tabs details.adv>summary::after{content:none}
+</style>
