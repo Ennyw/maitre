@@ -66,7 +66,7 @@
       <label>API key<small>Saved privately on this computer, never in the settings file.</small><input name=rp_key type=password autocomplete=off placeholder="{{ 'saved' if rp_saved else 'paste once' }}"></label>
       <label>Tenant ID<small>Only if you were given an agency key.</small><input name=rp_tenant value="{{ cfg.source.reputation.tenant_id }}"></label>
       <label>Location IDs<small>Leave blank for every location on the account. Separate several with commas.</small><input name=rp_locations value="{{ cfg.source.reputation.location_ids }}"></label>
-      <label>Review sites<small>GOOGLE_PLACES for Google only. Blank for every site.</small><input name=rp_sources value="{{ cfg.source.reputation.source_ids }}"></label>
+      <label>Review sites<small>Leave blank to include every site Reputation covers (TripAdvisor, Facebook and others). Or limit it, for example GOOGLE_PLACES for Google only. Use Save and test to see which sites your reviews come from.</small><input name=rp_sources value="{{ cfg.source.reputation.source_ids }}"></label>
       <label>Reply signed as<small>Name shown on Reputation. Blank uses "{{ cfg.restaurant.name }} team".</small><input name=rp_name value="{{ cfg.source.reputation.responder_name }}"></label>
     </div>
     <div class="acts" style="margin-top:0"><button class="btn" formaction="/settings/test-reputation" data-busy="Connecting…">Save and test connection</button></div>

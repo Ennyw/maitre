@@ -13,6 +13,7 @@ import shutil
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import platforms
 from .timeutil import norm_ts, parse_ts
 
 # header names (lower case, letters and digits only) that mean each field
@@ -104,7 +105,8 @@ def normalise(rows, cols):
         raw_id = get("id")
         sid = "csv-" + (re.sub(r"\W+", "", raw_id) if raw_id else
                         hashlib.sha1(f"{reviewer}|{created}|{rating}|{text}".encode()).hexdigest()[:14])
-        out.append(dict(source_id=sid, reviewer=reviewer, rating=rating, text=text, created_at=created, reply=reply))
+        out.append(dict(source_id=sid, reviewer=reviewer, rating=rating, text=text, created_at=created, reply=reply,
+                        platform=platforms.clean(get("source"))))
     out.sort(key=lambda x: x["created_at"] or "", reverse=True)      # newest first, like Google lists them
     return out
 
@@ -127,7 +129,8 @@ def import_rows(svc, reviews):
                 n["known"] += 1
             continue
         when = norm_ts(rv["created_at"], datetime.now(timezone.utc))
-        base = dict(source_id=rv["source_id"], reviewer=rv["reviewer"], rating=rv["rating"], text=rv["text"], created_at=when)
+        base = dict(source_id=rv["source_id"], reviewer=rv["reviewer"], rating=rv["rating"], text=rv["text"], created_at=when,
+                    platform=rv.get("platform", ""))
         if rv["reply"]:                                    # already answered: keep for history and voice, no AI call
             rid = svc.db.insert(**base, status="replied_on_google", reasons=[], human_reply=rv["reply"])
             if len(rv["reply"]) > 15 and not rv["reply"].startswith("("):

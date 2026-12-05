@@ -47,7 +47,7 @@ class DB:
             have = {r["name"] for r in c.execute("PRAGMA table_info(reviews)")}
             for col, typ in (("urgent", "INTEGER DEFAULT 0"), ("alerted_at", "TEXT"), ("reminded_at", "TEXT"),
                              ("claimed_by", "TEXT"), ("human_reply", "TEXT"), ("would_auto", "INTEGER"),
-                             ("shadow_verdict", "TEXT")):
+                             ("shadow_verdict", "TEXT"), ("platform", "TEXT")):
                 if col not in have:             # upgrade an older database in place
                     c.execute(f"ALTER TABLE reviews ADD COLUMN {col} {typ}")
 

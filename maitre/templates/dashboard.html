@@ -45,7 +45,7 @@
   <article id="r{{ r.id }}" class="card rv {{ sev }} {{ 'focus' if focus == r.id }}">
     <div class="pane">
       <div class="who"><div class="av">{{ (r.reviewer or '?')[0]|upper }}</div>
-        <div><b>{{ r.reviewer or 'Anonymous' }}</b><small>{{ r.created_at|ago }}</small></div>
+        <div><b>{{ r.reviewer or 'Anonymous' }}</b><small>{{ r.created_at|ago }}{% if r.platform %} · <span class="plat">{{ r.platform }}</span>{% endif %}</small></div>
         <div class="stars" role="img" aria-label="{{ r.rating }} out of 5 stars">{% for n in range(1,6) %}{{ star(n <= (r.rating or 0)) }}{% endfor %}</div></div>
       <p class="txt {{ 'none' if not r.text }}">{{ r.text or 'Rating only, no written review' }}</p>
       <div class="chips">

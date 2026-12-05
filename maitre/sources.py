@@ -4,6 +4,8 @@
 """
 from datetime import datetime, timedelta, timezone
 
+from . import platforms
+
 STAR = {"ONE_STAR": 1, "TWO_STARS": 2, "THREE_STARS": 3, "FOUR_STARS": 4, "FIVE_STARS": 5}
 
 
@@ -97,7 +99,7 @@ class GoogleSource:
                     reviewer=(rv.get("reviewer") or {}).get("displayName", ""),
                     rating=STAR.get(rv.get("starRating"), None),
                     text=rv.get("comment", "") or "",
-                    created_at=rv.get("createTime", "")))
+                    created_at=rv.get("createTime", ""), platform="Google"))
             token = data.get("nextPageToken")
             if not token:
                 covered = True
@@ -226,7 +228,8 @@ class ReputationSource:
             if rating is None:
                 continue
             out.append(dict(source_id=rv["id"], reviewer=(rv.get("reviewer") or {}).get("name", ""),
-                            rating=rating, text=self._text(rv), created_at=rv.get("date", "")))
+                            rating=rating, text=self._text(rv), created_at=rv.get("date", ""),
+                            platform=platforms.clean(rv.get("sourceID"))))
         return out
 
     def _responses(self, source_id):

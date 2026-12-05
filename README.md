@@ -129,6 +129,14 @@ queue, and it checks again immediately before posting so it can never overwrite 
 New installs start in test mode: replies are drafted and logged but not posted until you tick
 *Post replies to Google for real*.
 
+## TripAdvisor and other sites
+
+Maitre labels each review with the site it came from (a small tag on the card) and tells the AI where the reply will appear.
+How a site gets in depends on what that site allows:
+
+- **Through Reputation.** Leave *Review sites* blank in Settings and every site your Reputation account covers (TripAdvisor, Facebook and others) comes through. Replies go back through Reputation, which only works for sites where Reputation lets you answer.
+- **By file.** Export reviews from any tool that has a *Site* column and import the file. Maitre drafts replies, which you copy back to the site yourself.
+- **Directly.** TripAdvisor, Facebook and most review sites do not offer an open way for a small business to read and answer reviews from software, so Maitre does not connect to them directly. Google does, and Maitre uses it.
 ## Choosing the AI (Settings > AI)
 
 Maitre does not include an AI. You bring your own key from whichever provider you prefer. Costs below are what that provider charges, not Maitre.

@@ -122,6 +122,7 @@ def build_user(review, recent_replies, examples=None):
         f"Reviewer display name: {review['reviewer'] or '(unknown)'}\n"
         f"Usable first name: {first_name(review['reviewer']) or '(none)'}\n"
         f"Star rating: {review['rating']}\n"
+        + (f"Left on: {review['platform']} (your reply will be public there)\n" if review.get("platform") else "") +
         f"<review>\n{review['text'] or '(no text, rating only)'}\n</review>")
 
 
