@@ -15,7 +15,7 @@ os.environ["RR_CONFIG"] = os.path.join(tempfile.mkdtemp(), "cfg.json")
 
 def cfg_with(**over):
     c = json.loads(json.dumps(BASE))
-    c["onboarded"] = True; c["terms_accepted"] = {"version": TERMS_VERSION}
+    c["onboarded"] = True; c["terms_accepted"] = {"version": TERMS_VERSION}; c["require_account"] = False
     for k, v in over.items():
         c[k].update(v)
     return c

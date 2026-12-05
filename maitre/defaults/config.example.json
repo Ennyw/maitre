@@ -171,6 +171,7 @@
   },
   "onboarded": false,
   "terms_accepted": {},
+  "require_account": true,
   "updates": {
     "auto": true,
     "delay_hours": 24

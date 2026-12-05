@@ -1,6 +1,7 @@
 import sys
 import csv
 import hmac
+import secrets
 import io
 import os
 import threading
@@ -9,11 +10,11 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlparse
 
-from flask import Flask, Response, redirect, render_template, request, url_for
+from flask import Flask, Response, redirect, render_template, request, session, url_for
 
 from . import config as cfgmod
 from . import google_auth as gauth
-from . import importer
+from . import account, importer
 from .terms import TERMS, TERMS_VERSION
 from .envfile import set_key
 from .generator import CLAUDE_MODELS, PRESETS, friendly_error
@@ -162,6 +163,9 @@ def _updater_view():
 
 def create_app(svc: Service):
     app = Flask(__name__)
+    app.secret_key = (account.load() or {}).get("secret") or secrets.token_hex(32)
+    app.permanent_session_lifetime = timedelta(days=30)
+    app.config.update(SESSION_COOKIE_SAMESITE="Lax")
 
     @app.before_request
     def show_window():
@@ -193,9 +197,20 @@ def create_app(svc: Service):
         return redirect("/terms")
 
     @app.before_request
+    def account_gate():
+        """After the terms: create an account on first use, and sign in after that."""
+        if not svc.cfg.get("require_account", True) or request.path.startswith(
+                ("/terms", "/static", "/_show", "/account/create", "/account/login")):
+            return
+        if not account.exists():
+            return redirect("/account/create")
+        if not session.get("signed_in"):
+            return redirect("/account/login")
+
+    @app.before_request
     def gate():
         """Brand-new installs go through the setup guide first."""
-        if svc.cfg.get("onboarded") or request.path.startswith(("/welcome", "/static", "/google", "/terms")) or request.method != "GET":
+        if svc.cfg.get("onboarded") or request.path.startswith(("/welcome", "/static", "/google", "/terms", "/account")) or request.method != "GET":
             return
         return redirect("/welcome/1")
 
@@ -494,6 +509,61 @@ def create_app(svc: Service):
         svc.cfg["terms_accepted"] = {"version": TERMS_VERSION, "by": who, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
         cfgmod.save(svc.cfg)
         return redirect(url_for("index"))
+
+    def signed_in():
+        session.clear()
+        session.permanent = True
+        session["signed_in"] = True
+
+    @app.route("/account/create", methods=["GET", "POST"])
+    def account_create():
+        if account.exists():
+            return redirect("/account/login")
+        msg, f = None, request.form
+        if request.method == "POST":
+            try:
+                d = account.create(f.get("name"), f.get("email"), f.get("password"), f.get("confirm"))
+            except ValueError as e:
+                msg = str(e)
+            else:
+                app.secret_key = d["secret"]
+                signed_in()
+                return redirect(url_for("index"))
+        return render_template("account.html", mode="create", msg=msg, name=f.get("name", ""), email=f.get("email", ""), page="account")
+
+    @app.route("/account/login", methods=["GET", "POST"])
+    def account_login():
+        if not account.exists():
+            return redirect("/account/create")
+        msg = None
+        if request.method == "POST":
+            try:
+                ok = account.check(request.form.get("password"))
+                msg = None if ok else "That password is not right."
+            except ValueError as e:
+                ok, msg = False, str(e)
+            if ok:
+                signed_in()
+                return redirect(url_for("index"))
+        return render_template("account.html", mode="login", msg=msg, who=(account.load() or {}).get("name", ""), page="account")
+
+    @app.get("/account")
+    def account_page():
+        return render_template("account.html", mode="manage", acct=account.load() or {}, msg=request.args.get("msg"), page="account")
+
+    @app.post("/account/password")
+    def account_password():
+        f = request.form
+        try:
+            account.change_password(f.get("old"), f.get("password"), f.get("confirm"))
+        except ValueError as e:
+            return redirect("/account?" + urlencode({"msg": str(e)}))
+        return redirect("/account?" + urlencode({"msg": "Password changed."}))
+
+    @app.post("/account/logout")
+    def account_logout():
+        session.clear()
+        return redirect("/account/login")
 
     @app.get("/welcome")
     def welcome():

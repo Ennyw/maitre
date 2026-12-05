@@ -141,6 +141,12 @@ How a site gets in depends on what that site allows:
 
 The first time Maitre opens, and again whenever the wording changes, it asks the person to read and agree to short terms (their name and the date are recorded on that computer). They say Maitre is free software provided as it is, is for your own business only, that the person using it is responsible for what is published and for the accounts and keys they connect, and that the author is not liable. They are a plain-English draft, not legal advice: have a solicitor check them before you rely on them. The wording is in `maitre/terms.py`.
 
+## Your account
+
+After agreeing to the terms, the first person to open Maitre creates an account (a name, an optional email and a password). It lives on that computer only: the password is stored as a salted hash in `account.json` in the Maitre data folder, nothing is sent anywhere, and five wrong passwords in five minutes pauses sign-in. You can change the password or sign out from *Account* in the menu. If it is forgotten there is no email reset, because nothing is online: close Maitre, delete `account.json`, and make a new account. Reviews and settings are kept.
+
+This is one login per computer, not a shared cloud account. It keeps other people at the same PC out of the dashboard; it is not a way to manage several users.
+
 ## Before you connect Reputation
 
 The API key belongs to your company's Reputation account, so get the account holder's agreement first.
