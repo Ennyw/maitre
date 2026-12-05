@@ -7,10 +7,11 @@ $venv  = Join-Path $home_ "venv"
 $exe   = Join-Path $venv "Scripts\maitre.exe"
 
 function Find-Python {
-  foreach ($c in @(@("py","-3"), @("python"))) {
+  foreach ($c in @("py -3", "python")) {
     try {
-      $v = & $c[0] $c[1..9] -c "import sys;print('%d.%d'%sys.version_info[:2])" 2>$null
-      if ($LASTEXITCODE -eq 0 -and [version]$v -ge [version]"3.10") { return ,$c }
+      $parts = $c.Split(" ")
+      $v = & $parts[0] @($parts | Select-Object -Skip 1) -c "import sys;print('%d.%d'%sys.version_info[:2])" 2>$null
+      if ($LASTEXITCODE -eq 0 -and [version]$v -ge [version]"3.10") { return $c }
     } catch {}
   }
   return $null
@@ -27,19 +28,19 @@ if (-not $py) {
 }
 
 New-Item -ItemType Directory -Force $home_ | Out-Null
-if (-not (Test-Path (Join-Path $venv "Scripts\python.exe"))) { & $py[0] $py[1..9] -m venv $venv }
+if (-not (Test-Path (Join-Path $venv "Scripts\python.exe"))) { $pp = $py.Split(" "); & $pp[0] @($pp | Select-Object -Skip 1) -m venv $venv }
 & (Join-Path $venv "Scripts\python.exe") -m pip install -q --upgrade --force-reinstall $zip
 if (-not (Test-Path $exe)) { throw "Install failed. Check your internet connection and try again." }
 
 # Desktop shortcut (opens the dashboard) and a Startup shortcut (keeps checking reviews after a reboot).
 $sh = New-Object -ComObject WScript.Shell
-$d = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "Maitre.lnk"))
-$d.TargetPath = $exe; $d.WorkingDirectory = $home_; $d.Save()
+$d = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Desktop")) "Maitre.url"))
+$d.TargetPath = "http://127.0.0.1:8080"; $d.Save()
 $s = $sh.CreateShortcut((Join-Path ([Environment]::GetFolderPath("Startup")) "Maitre.lnk"))
 $s.TargetPath = "$env:ComSpec"
 $s.Arguments = "/c set MAITRE_NO_BROWSER=1&& `"$exe`""
 $s.WindowStyle = 7; $s.WorkingDirectory = $home_; $s.Save()
 
-Write-Host "Done. Opening Maitre. Next time, use the Maitre icon on the desktop." -ForegroundColor Green
-Write-Host "Keep that window open (or minimised): Maitre only checks reviews while it is running."
+Write-Host "Done. Opening Maitre. Maitre now starts by itself when you log in; the Maitre icon on the desktop opens it." -ForegroundColor Green
+Write-Host "Leave the PC on and logged in: Maitre only checks reviews while it is running."
 & $exe

@@ -12,6 +12,13 @@ a free cloud AI, or a free model on your own PC.
 
 ## Run it (no repository download needed)
 
+**Windows PC** (easiest; installs Python if missing, no admin rights, no git). Paste into PowerShell:
+```
+irm https://raw.githubusercontent.com/Ennyw/maitre/main/install.ps1 | iex
+```
+It adds a *Maitre* shortcut to the desktop and makes Maitre start when you log in. Leave the PC on and
+logged in, because Maitre only checks reviews while it is running. Run the same line again to update.
+
 **Docker** (a server, a NAS, or any machine with Docker):
 ```
 docker run -d --name maitre -p 8080:8080 -e DASHBOARD_PASSWORD=choose-a-password -v maitre-data:/data --restart unless-stopped ghcr.io/ennyw/maitre
