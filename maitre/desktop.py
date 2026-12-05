@@ -63,10 +63,25 @@ def _icon_image():
     return Image.open(cfgmod.DEFAULTS / "maitre.ico").convert("RGBA")
 
 
+def _window_command(url):
+    if getattr(sys, "frozen", False):
+        return [sys.executable, "--window", url]
+    return [sys.executable.replace("python.exe", "pythonw.exe"), "-m", "maitre.desktop", "--window", url]
+
+
+def window_main(url):
+    """Runs in its own short-lived process, so the browser engine only uses memory while the window is open."""
+    import webview
+    webview.create_window(NAME, url, width=1280, height=860, min_size=(900, 600))
+    webview.start()
+
+
 def main():
+    if "--window" in sys.argv:
+        return window_main(sys.argv[sys.argv.index("--window") + 1])
     hidden = "--hidden" in sys.argv
     if _already_running():
-        # Another copy is running; just bring the dashboard up in the browser.
+        # Another copy is running; ask it to open its window.
         if not hidden:
             base = f"http://127.0.0.1:{os.environ.get('MAITRE_PORT') or 8080}"
             try:
@@ -85,26 +100,17 @@ def main():
         return
     threading.Thread(target=server.serve_forever, daemon=True).start()
 
+    import subprocess
     import pystray
-    import webview
 
-    state = {"quit": False}
-    window = webview.create_window(NAME, url, width=1280, height=860, min_size=(900, 600), hidden=hidden)
-
-    def on_closing():
-        if state["quit"]:
-            return True
-        window.hide()                 # keep running in the tray
-        return False
-    window.events.closing += on_closing
+    win = {"p": None}
 
     def show(*_):
-        window.show()
-        try:
-            window.restore()
-        except Exception:
-            pass
-
+        p = win["p"]
+        if p and p.poll() is None:        # already open: reopen to bring it to the front
+            p.terminate()
+            p.wait(5)
+        win["p"] = subprocess.Popen(_window_command(url))
     srv.SHOW_HOOK = show
 
     def check_now(*_):
@@ -114,13 +120,14 @@ def main():
         set_autostart(not autostart_enabled())
 
     def quit_app(icon, item):
-        state["quit"] = True
-        icon.stop()
+        p = win["p"]
+        if p and p.poll() is None:
+            p.terminate()
         try:
             server.shutdown()
         except Exception:
             pass
-        window.destroy()
+        icon.stop()
 
     def status(item):
         p = svc.last_poll
@@ -137,8 +144,9 @@ def main():
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Quit Maitre", quit_app),
     ))
-    tray.run_detached()
-    webview.start()                    # blocks until the window is destroyed (Quit)
+    if not hidden:
+        show()
+    tray.run()                         # blocks until Quit
     os._exit(0)
 
 
