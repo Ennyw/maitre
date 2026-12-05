@@ -162,6 +162,17 @@ def main():
         msg = updater.run_once(svc.cfg, window_open())
         if notify_result or (msg != before and msg.startswith(("Installing", "Update could not"))):
             icon.notify(msg, NAME)
+        if msg.startswith("Installing"):
+            # The installer is waiting for us to close. Quit now rather than make it force us after a delay.
+            time.sleep(2)
+            p = win["p"]
+            if p and p.poll() is None:
+                p.terminate()
+            try:
+                server.shutdown()
+            except Exception:
+                pass
+            os._exit(0)
 
     def check_updates(icon, item):
         threading.Thread(target=update_cycle, args=(icon, True), daemon=True).start()

@@ -117,7 +117,8 @@ def _sha(path):
 
 
 def install_command(path):
-    return [str(path), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"]
+    log = Path(tempfile.gettempdir()) / "maitre-update" / "install.log"
+    return [str(path), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS", f"/LOG={log}"]
 
 
 def apply(path):
