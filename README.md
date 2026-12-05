@@ -5,6 +5,9 @@
 **An AI reply desk for Google reviews.**
 Drafts replies in your restaurant's voice, answers the easy ones, and puts anything sensitive in front of a person.
 
+[![Download for Windows](https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-Maitre--Setup.exe-111111?style=for-the-badge)](https://github.com/Ennyw/maitre/releases/latest/download/Maitre-Setup.exe)
+[![Watch the demo](https://img.shields.io/badge/%E2%96%B6%20Watch%20the%202%20minute%20demo-555555?style=for-the-badge)](docs/Maitre-demo.mp4)
+
 [![tests](https://github.com/Ennyw/maitre/actions/workflows/ci.yml/badge.svg)](https://github.com/Ennyw/maitre/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-black)
 ![license](https://img.shields.io/badge/license-MIT-black)
@@ -12,6 +15,12 @@ Drafts replies in your restaurant's voice, answers the easy ones, and puts anyth
 <img src="docs/img/dashboard.png" alt="The Maitre dashboard: reviews on the left of each card, a drafted reply on the right" width="900">
 
 </div>
+
+## See it in action
+
+<a href="docs/Maitre-demo.mp4"><img src="docs/img/demo-poster.png" alt="Play the 2 minute Maitre demo video" width="720"></a>
+
+A 2 minute walkthrough with made-up reviews: setup, the quiet tray app, automatic replies, risky reviews held back, and insights. Demo data only.
 
 ## Why Maitre
 
@@ -50,7 +59,9 @@ automated reply to a complaint does real damage. Maitre handles the volume and k
 
 No repository download needed.
 
-**Windows app** (recommended). Download `Maitre-Setup.exe` from the [latest release](https://github.com/Ennyw/maitre/releases/latest) and run it.
+[![Download for Windows](https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-Maitre--Setup.exe-111111?style=for-the-badge)](https://github.com/Ennyw/maitre/releases/latest/download/Maitre-Setup.exe)
+
+**Windows app** (recommended). Download `Maitre-Setup.exe` with the button above, or from the [latest release](https://github.com/Ennyw/maitre/releases/latest) and run it.
 No admin rights needed. Maitre lives in the system tray by the clock, starts at login and keeps checking for
 reviews in the background. A red number on the tray icon shows how many reviews need a person, and Windows pops a notification when new ones arrive. Click the icon to open the window, or right-click it for *Check reviews now* and *Quit*. It idles at about 55 MB of memory, and the window only uses more while it is open.
 Windows may show a "Windows protected your PC" screen because the app is not code-signed yet: click *More info*, then *Run anyway*.
