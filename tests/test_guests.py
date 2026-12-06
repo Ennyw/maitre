@@ -71,6 +71,15 @@ class Matching(unittest.TestCase):
         self.assertTrue(got[0]["slipping"]); self.assertFalse(got[0]["quiet"])
         self.assertTrue(got[1]["quiet"]); self.assertFalse(got[1]["slipping"])
 
+    def test_regulars_say_why_they_return_and_what_went_wrong(self):
+        rows = [row(1, "Tom K", 5, 300, text="Salad bar heaven, lovely staff"), row(2, "Tom K", 5, 100, text="Great chicken"),
+                row(3, "Tom K", 2, 3, text="Chips were cold and we waited ages")]
+        g = guests.regulars(rows)[0]
+        self.assertTrue(g["slipping"])
+        self.assertIn("the salad bar", g["likes"])
+        self.assertEqual(g["gripes"][:2], ["cold food", "long waits"])
+        self.assertIn("cold", g["said"])
+
 
 class History(MockSource):
     """A listing with some earlier reviews, answered and not."""

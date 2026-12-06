@@ -19,7 +19,7 @@
   {% if regs %}
   <section class="card regs" aria-label="Returning guests">
     <table>
-      <thead><tr><th>Guest</th><th class="num">Reviews</th><th class="num">Average</th><th>Latest</th><th>Note</th></tr></thead>
+      <thead><tr><th>Guest</th><th class="num">Reviews</th><th class="num">Average</th><th>Latest</th><th>Note</th><th>Why</th></tr></thead>
       <tbody>
       {% for g in regs %}
         <tr>
@@ -29,6 +29,10 @@
           <td class="num">{{ g.avg or '–' }}</td>
           <td>{{ g.last_rating or '–' }}★ · {{ g.last_at|ago }}</td>
           <td>{% if g.slipping %}<span class="chip neg">{{ ic('alert') }}usually happy, now not</span>{% elif g.quiet %}<span class="chip mid">gone quiet</span>{% else %}<span class="chip pos">regular</span>{% endif %}</td>
+          <td class="wy">
+            {% if g.said %}<div class="wl bad"><b>Unhappy about</b> {% if g.gripes %}{{ g.gripes|join(', ') }}{% else %}see their latest review{% endif %}<q>{{ g.said }}</q></div>{% endif %}
+            {% if g.likes %}<div class="wl good"><b>Keeps coming back for</b> {{ g.likes|join(', ') }}</div>{% elif not g.said %}<span class="none">Nothing specific in their words</span>{% endif %}
+          </td>
         </tr>
       {% endfor %}
       </tbody>

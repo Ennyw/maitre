@@ -168,6 +168,12 @@ details.adv>div{padding:0 22px 22px}
 .regs th{text-align:left;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;padding:12px 8px;font-weight:600}
 .regs td{padding:12px 8px;border-top:1px solid var(--line);vertical-align:middle}
 .regs th.num,.regs td.num{text-align:right}
+.regs td.wy{font-size:13px;line-height:1.45;max-width:420px}
+.regs .wl b{font-weight:600;margin-right:4px}
+.regs .wl.bad b{color:var(--bad,#B3261E)}.regs .wl.good b{color:var(--ok)}
+.regs .wl+.wl{margin-top:6px}
+.regs .wl q{display:block;color:var(--muted);font-size:12.5px;margin-top:2px;quotes:"\201C" "\201D"}
+.regs .none{color:var(--muted)}
 @media (max-width:1000px){
   .inbox{grid-template-columns:1fr}
   .rows{position:static;max-height:none}
