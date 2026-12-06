@@ -17,5 +17,12 @@
  'chev':'<path d="m15 18-6-6 6-6"/>',
  'star':'<path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/>',
 }[n]|safe }}</svg>{%- endmacro %}
+{# A small coloured badge naming the site a review came from. Simple letters, not the sites' own logos. #}
+{% macro plat(name) -%}
+{%- set ns = namespace(c='#8A8A85', t=((name or '?')[0]|upper)) -%}
+{%- set k = (name or '')|lower|replace(' ','') -%}
+{%- for key,col,t in [('google','#4285F4','G'),('tripadvisor','#00A680','T'),('facebook','#1877F2','f'),('yelp','#D32323','y'),('opentable','#DA3743','O'),('trustpilot','#00B67A','T'),('thefork','#00665C','F'),('booking','#003B95','B'),('expedia','#FFC72C','E'),('airbnb','#FF5A5F','A'),('instagram','#C13584','i'),('deliveroo','#00CCBC','D'),('justeat','#F36D00','J'),('ubereats','#06C167','U'),('foursquare','#F94877','F')] if k.startswith(key) -%}{%- set ns.c = col -%}{%- set ns.t = t -%}{%- endfor -%}
+<span class="pb" style="--pc:{{ ns.c }}" title="{{ name }}">{{ ns.t }}</span>
+{%- endmacro %}
 {% macro star(on) -%}<svg viewBox="0 0 24 24" class="{{ '' if on else 'off' }}" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>{%- endmacro %}
 

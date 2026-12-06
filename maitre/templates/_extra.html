@@ -112,6 +112,31 @@ details.adv>div{padding:0 22px 22px}
 .tbl td{padding:9px 0;border-top:1px solid var(--line)}.tbl td.warn{color:var(--warn);font-weight:650}
 </style>
 
+<style>
+/* ---------- colour and badges: status you can read at a glance ---------- */
+:root{--r:16px}
+.chip{display:inline-flex;align-items:center;gap:5px}
+.chip svg.i{width:12px;height:12px;stroke-width:2.4}
+.chip.pos{background:var(--ok-bg);color:var(--ok);border-color:var(--ok-line)}
+.chip.neg{background:var(--bad-bg);color:var(--bad);border-color:transparent}
+.chip.mid{background:var(--warn-bg);color:var(--warn);border-color:var(--warn-line)}
+.avw{position:relative;flex:none}
+.av{border-color:transparent;color:color-mix(in srgb,var(--h,#777) 82%,var(--ink));background:color-mix(in srgb,var(--h,#777) 17%,var(--surface))}
+.av.c0{--h:#4F7CAC}.av.c1{--h:#B5651D}.av.c2{--h:#2E8B6A}.av.c3{--h:#8A5FB0}.av.c4{--h:#C0506B}.av.c5{--h:#6B7A2E}
+.pb{position:absolute;right:-5px;bottom:-4px;width:19px;height:19px;border-radius:50%;background:var(--pc,#888);color:#fff;font:700 10.5px/1 "Segoe UI",system-ui,sans-serif;display:grid;place-items:center;box-shadow:0 0 0 2px var(--surface)}
+.tile{position:relative}
+.ti{position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:10px;display:grid;place-items:center}
+.ti svg{width:17px;height:17px}
+.ti.warn{background:var(--warn-bg);color:var(--warn)}
+.ti.ok{background:var(--ok-bg);color:var(--ok)}
+.ti.gold{background:color-mix(in srgb,var(--star) 18%,var(--surface));color:var(--star)}
+.ti.gold svg{fill:currentColor;stroke:none}
+.tile.alert{border-color:var(--warn-line)}
+.lab .ai{background:var(--tint);padding:3px 10px;border-radius:99px}
+.aihint{text-transform:none;letter-spacing:0;font-size:12px;font-weight:500;color:var(--muted)}
+.rv.done{opacity:.92}
+.rv .who b{font-size:15.5px}
+</style>
 <style>.plat{display:inline-block;padding:0 7px;border-radius:999px;background:var(--line,#e6e4dc);color:var(--ink,#111);font-size:11px;font-weight:600;letter-spacing:.02em}</style>
 <style>
 .tile-h{font:500 20px var(--serif);margin:6px 0 12px}.tile-h small{font:400 13px sans-serif;color:var(--muted);margin-left:8px}

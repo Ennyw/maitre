@@ -2,8 +2,10 @@
 
 # Maitre
 
-**An AI reply desk for Google reviews.**
-Drafts replies in your restaurant's voice, answers the easy ones, and puts anything sensitive in front of a person.
+**Free reply drafts for your Google reviews, in your restaurant's own voice.**
+Happy reviews get answered. Anything sensitive waits for a person.
+
+Runs on your own Windows PC. No subscription, no account with us, and your reviews never pass through anyone's server.
 
 [![Download for Windows](https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-Maitre--Setup.exe-111111?style=for-the-badge)](https://github.com/Ennyw/maitre/releases/latest/download/Maitre-Setup.exe)
 [![Watch the demo](https://img.shields.io/badge/%E2%96%B6%20Watch%20the%202%20minute%20demo-555555?style=for-the-badge)](docs/Maitre-demo.mp4)
@@ -21,6 +23,14 @@ Drafts replies in your restaurant's voice, answers the easy ones, and puts anyth
 <a href="docs/Maitre-demo.mp4"><img src="docs/img/demo-poster.png" alt="Play the 2 minute Maitre demo video" width="720"></a>
 
 A 2 minute walkthrough with made-up reviews: setup, the quiet tray app, automatic replies, risky reviews held back, and insights. Demo data only.
+
+## How it works
+
+1. **Reviews come in.** From Google Business Profile, or by pasting or importing them.
+2. **A reply is drafted** that mentions what the guest actually said, in your tone, using an AI key you choose.
+3. **The easy ones go out, the risky ones stop.** Clean 4 and 5 star reviews can be answered automatically after a human-looking delay. Low ratings, illness, allergies, legal threats, refunds and anything odd are held for a person, and you are alerted by email, Telegram or Slack.
+
+Out of the box nothing is sent without you: a person approves every reply, and a test mode keeps anything from being posted.
 
 ## Why Maitre
 
@@ -41,7 +51,14 @@ automated reply to a complaint does real damage. Maitre handles the volume and k
 <table>
 <tr>
 <td width="50%"><img src="docs/img/setup.png" alt="Setup guide"><br><sub><b>A six-step setup guide.</b> Restaurant details, tone presets with sample replies, AI choice and test, how reviews arrive.</sub></td>
-<td width="50%"><img src="docs/img/settings.png" alt="Settings"><br><sub><b>Everything adjustable in Settings.</b> Tone, sensitive wording, automation rules and colours.</sub></td>
+<td width="50%"><img src="docs/img/settings.png" alt="Settings"><br><sub><b>Settings, one section at a time.</b> Tone, sensitive wording, automation rules, alerts and colours.</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/shadow.png" alt="Shadow check"><br><sub><b>Shadow check.</b> Compare Maitre's drafts with what your team really wrote before you let it send anything.</sub></td>
+<td width="50%"><img src="docs/img/insights.png" alt="Insights"><br><sub><b>Insights.</b> Reviews per week, rating trend, and what guests praise or complain about.</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/img/dashboard-dark.png" alt="The dashboard in dark mode"><br><sub><b>Light and dark mode,</b> and your own two brand colours.</sub></td>
 </tr>
 </table>
 

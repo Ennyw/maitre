@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_icons.html" import ic, star %}
+{% from "_icons.html" import ic, star, plat %}
 {% block content %}
   <div class="head">
     <div><h2>{{ tab_title }}</h2><p>{{ tab_sub }}{% if can_post %}<br><span class="mut" style="color:var(--muted);font-size:13px">{% if poll and poll.ok %}Last checked {{ poll.at|ago }}. {{ poll.new }} new, {{ poll.unreplied }} unreplied on Google.{% elif poll %}Last check failed: {{ poll.error }}{% else %}Not checked yet since this started.{% endif %}</span>{% endif %}</p></div>
@@ -35,9 +35,9 @@
 
   {% if stats.n %}
   <section class="summary" aria-label="Summary">
-    <div class="card tile {{ 'alert' if stats.waiting }}"><small>Needs a person</small><b class="num">{{ stats.waiting }}</b><em>{{ 'waiting for a reply' if stats.waiting else 'all clear' }}</em></div>
-    <div class="card tile"><small>Replied, 7 days</small><b class="num">{{ stats.replied_week }}</b><em>{{ (stats.auto_pct|string + '% sent automatically') if can_post else 'checked and sent by you' }}</em></div>
-    <div class="card tile"><small>Average rating</small><b class="num">{{ stats.avg }}</b><em>last {{ stats.n }} reviews</em></div>
+    <div class="card tile {{ 'alert' if stats.waiting }}"><span class="ti warn">{{ ic('inbox') }}</span><small>Needs a person</small><b class="num">{{ stats.waiting }}</b><em>{{ 'waiting for a reply' if stats.waiting else 'all clear' }}</em></div>
+    <div class="card tile"><span class="ti ok">{{ ic('check') }}</span><small>Replied, 7 days</small><b class="num">{{ stats.replied_week }}</b><em>{{ (stats.auto_pct|string + '% sent automatically') if can_post else 'checked and sent by you' }}</em></div>
+    <div class="card tile"><span class="ti gold">{{ ic('star') }}</span><small>Average rating</small><b class="num">{{ stats.avg }}</b><em>last {{ stats.n }} reviews</em></div>
     <div class="card dist"><small><span>Rating spread</span><span class="num">{{ stats.n }} reviews</span></small>
       {% for d in stats.dist %}<div class="row {{ 'low' if d.stars<=2 and d.n }}"><span class="num">{{ d.stars }}</span><div class="track"><div class="fill" style="width:{{ d.pct }}%"></div></div><span class="num">{{ d.n }}</span></div>{% endfor %}
     </div>
@@ -49,15 +49,15 @@
   {% set sev = 'neg' if (r.rating or 0) <= 2 else 'flag' if (r.status=='needs_human' and r.reasons) or r.status=='error' else 'done' if r.status in ('posted','dry_run_posted','skipped','replied_on_google') else '' %}
   <article id="r{{ r.id }}" class="card rv {{ sev }} {{ 'focus' if focus == r.id }}">
     <div class="pane">
-      <div class="who"><div class="av">{{ (r.reviewer or '?')[0]|upper }}</div>
-        <div><b>{{ r.reviewer or 'Anonymous' }}</b><small>{{ r.created_at|ago }}{% if r.platform %} · <span class="plat">{{ r.platform }}</span>{% endif %}</small></div>
+      <div class="who"><div class="avw"><div class="av c{{ r.id % 6 }}">{{ (r.reviewer or '?')[0]|upper }}</div>{% if r.platform %}{{ plat(r.platform) }}{% endif %}</div>
+        <div><b>{{ r.reviewer or 'Anonymous' }}</b><small>{{ r.created_at|ago }}{% if r.platform %} · {{ r.platform }}{% endif %}</small></div>
         <div class="stars" role="img" aria-label="{{ r.rating }} out of 5 stars">{% for n in range(1,6) %}{{ star(n <= (r.rating or 0)) }}{% endfor %}</div></div>
       <p class="txt {{ 'none' if not r.text }}">{{ r.text or 'Rating only, no written review' }}</p>
       <div class="chips">
-        {% if a.sentiment %}<span class="chip {{ 'pos' if 'positive' in a.sentiment else 'neg' if a.sentiment=='negative' else '' }}">{{ a.sentiment.replace('_',' ') }}</span>{% endif %}
-        {% if r.urgent and r.status in ('needs_human','error') %}<span class="chip neg">urgent</span>{% endif %}
-        {% if r.claimed_by %}<span class="chip">{{ r.claimed_by }} is on it</span>{% endif %}
-        {% if r.status=='needs_human' and not r.reasons %}<span class="chip pos">looks safe to send</span>{% endif %}
+        {% if a.sentiment %}<span class="chip {{ 'pos' if 'positive' in a.sentiment else 'neg' if a.sentiment=='negative' else 'mid' }}">{{ a.sentiment.replace('_',' ') }}</span>{% endif %}
+        {% if r.urgent and r.status in ('needs_human','error') %}<span class="chip neg">{{ ic('alert') }}urgent</span>{% endif %}
+        {% if r.claimed_by %}<span class="chip">{{ ic('user') }}{{ r.claimed_by }} is on it</span>{% endif %}
+        {% if r.status=='needs_human' and not r.reasons %}<span class="chip pos">{{ ic('check') }}looks safe to send</span>{% endif %}
         {% for t in (a.topics or [])[:5] %}<span class="chip">{{ t }}</span>{% endfor %}
       </div>
       {% if r.reasons and r.status=='needs_human' %}
@@ -67,7 +67,7 @@
     <div class="pane reply">
      {% if r.status in ('needs_human','error') %}
       <form method=post action="/review/{{ r.id }}/approve">
-        <div class="lab"><span class="ai">{{ ic('spark') }}{{ 'Draft reply' if r.draft else 'Your reply' }}</span><span class="cc num"></span></div>
+        <div class="lab"><span class="ai">{{ ic('spark') }}{{ 'Draft reply' if r.draft else 'Your reply' }}</span>{% if r.draft %}<span class="aihint">AI can make mistakes. Read it before sending.</span>{% endif %}<span class="cc num"></span></div>
         <textarea id="t{{ r.id }}" name=text maxlength=4000 aria-label="Reply to {{ r.reviewer }}" placeholder="Write your reply here, or press Redraft" oninput="cc(this)">{{ r.draft or '' }}</textarea>
         <div class="acts">
           {% if can_post %}<button class="btn pri" data-busy="Posting…"><span>{{ 'Approve (test)' if cfg.policy.dry_run else 'Post to Google' }}</span></button>
