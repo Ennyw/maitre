@@ -10,6 +10,7 @@
     <a class="{{ 'on' if page=='dashboard' and key==tab }} {{ 'hot' if key=='needs_human' and counts.needs_human }}" href="/?tab={{ key }}" title="{{ label }}">{{ ic(icon) }}<span class="lbl">{{ label }}</span>{% if counts[key] %}<span class="ct num">{{ counts[key] }}</span>{% endif %}</a>
     {% endfor %}
     <a class="{{ 'on' if page=='insights' }}" href="/insights" title="Insights">{{ ic('spark') }}<span class="lbl">Insights</span></a>
+    <a class="{{ 'on' if page=='regulars' }}" href="/regulars" title="Regulars">{{ ic('users') }}<span class="lbl">Regulars</span></a>
     <a class="{{ 'on' if page=='shadow' }}" href="/shadow" title="Shadow check">{{ ic('list') }}<span class="lbl">Shadow check</span></a>
     <a class="{{ 'on' if page=='import' }}" href="/import" title="Add reviews">{{ ic('plus') }}<span class="lbl">Add reviews</span></a>
     <a class="{{ 'on' if page=='settings' }}" href="/settings" title="Settings">{{ ic('gear') }}<span class="lbl">Settings</span></a>

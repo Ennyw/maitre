@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_icons.html" import ic, plat %}
+{% block content %}
+  <div class="head">
+    <div><h2>Regulars</h2><p>Guests who have reviewed you more than once, so you can spot who is slipping away or has gone quiet.</p></div>
+    {% if can_load %}<div class="sp"><form method=post action="/history/backfill"><button class="btn" data-busy="Loading…">{{ ic('refresh') }}<span>Load my review history from Google</span></button></form></div>{% endif %}
+  </div>
+
+  {% if msg %}<div class="toast" role="status"><span>{{ msg }}</span><button class="x" type="button" aria-label="Dismiss">×</button></div>{% endif %}
+
+  <section class="summary" style="grid-template-columns:repeat(3,1fr)" aria-label="Summary">
+    <div class="card tile"><span class="ti ok">{{ ic('users') }}</span><small>Returning guests</small><b class="num">{{ regs|length }}</b><em>reviewed more than once</em></div>
+    <div class="card tile {{ 'alert' if slipping }}"><span class="ti warn">{{ ic('alert') }}</span><small>Usually happy, now not</small><b class="num">{{ slipping }}</b><em>worth a personal reply</em></div>
+    <div class="card tile"><span class="ti gold">{{ ic('clock') }}</span><small>Gone quiet</small><b class="num">{{ quiet }}</b><em>no review in 90 days</em></div>
+  </section>
+
+  <p class="sub">Guests are matched by the name on their review and the site they wrote on, which is only a best guess: two people can share a name. "Gone quiet" means they haven't <i>reviewed</i> lately, not that they haven't visited. This list is only for you; it never goes into a reply.</p>
+
+  {% if regs %}
+  <section class="card regs" aria-label="Returning guests">
+    <table>
+      <thead><tr><th>Guest</th><th class="num">Reviews</th><th class="num">Average</th><th>Latest</th><th>Note</th></tr></thead>
+      <tbody>
+      {% for g in regs %}
+        <tr>
+          <td><div class="who"><div class="avw"><div class="av c{{ loop.index % 6 }}">{{ g.name[0]|upper }}</div>{% if g.platform %}{{ plat(g.platform) }}{% endif %}</div>
+            <div><b>{{ g.name }}</b><small>{{ g.platform or 'Added by hand' }}{% if g.weak %} · name match only{% endif %}</small></div></div></td>
+          <td class="num">{{ g.count }}</td>
+          <td class="num">{{ g.avg or '–' }}</td>
+          <td>{{ g.last_rating or '–' }}★ · {{ g.last_at|ago }}</td>
+          <td>{% if g.slipping %}<span class="chip neg">{{ ic('alert') }}usually happy, now not</span>{% elif g.quiet %}<span class="chip mid">gone quiet</span>{% else %}<span class="chip pos">regular</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% else %}
+  <div class="card empty">
+    {{ ic('users') }}<h3>No returning guests yet</h3>
+    <p>{{ total }} review{{ 's' if total != 1 }} so far, and nobody has reviewed twice.{% if can_load %} Load your earlier reviews from Google to fill this in straight away.{% else %} Import your earlier reviews from a file on the Add reviews page to fill this in.{% endif %}</p>
+    {% if not can_load %}<p style="margin-top:16px"><a class="btn pri" href="/import">{{ ic('plus') }}Add reviews</a></p>{% endif %}
+  </div>
+  {% endif %}
+{% endblock %}

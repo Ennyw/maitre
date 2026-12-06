@@ -14,7 +14,7 @@ Runs on your own Windows PC. No subscription, no account with us, and your revie
 ![python](https://img.shields.io/badge/python-3.10%2B-black)
 ![license](https://img.shields.io/badge/license-PolyForm%20Internal%20Use-black)
 
-<img src="docs/img/dashboard.png" alt="The Maitre dashboard: reviews on the left of each card, a drafted reply on the right" width="900">
+<img src="docs/img/dashboard.png" alt="The Maitre inbox: reviews in a list on the left, the selected review with its guest history and a drafted reply on the right" width="900">
 
 </div>
 
@@ -58,7 +58,8 @@ automated reply to a complaint does real damage. Maitre handles the volume and k
 <td width="50%"><img src="docs/img/insights.png" alt="Insights"><br><sub><b>Insights.</b> Reviews per week, rating trend, and what guests praise or complain about.</sub></td>
 </tr>
 <tr>
-<td colspan="2"><img src="docs/img/dashboard-dark.png" alt="The dashboard in dark mode"><br><sub><b>Light and dark mode,</b> and your own two brand colours.</sub></td>
+<td width="50%"><img src="docs/img/regulars.png" alt="Regulars"><br><sub><b>Regulars.</b> Who keeps coming back, who was usually happy and now isn't, and who has gone quiet.</sub></td>
+<td width="50%"><img src="docs/img/dashboard-dark.png" alt="The dashboard in dark mode"><br><sub><b>Light and dark mode,</b> and your own two brand colours.</sub></td>
 </tr>
 </table>
 
@@ -70,6 +71,7 @@ automated reply to a complaint does real damage. Maitre handles the volume and k
 - **Brakes.** A Pause switch that stops all automatic posting, a daily cap, and quiet hours so replies never appear at 3am. People can still approve by hand.
 - **Knows when it's broken.** Alerts if checks keep failing or if Maitre was switched off for hours, and an optional dead-man's switch ping (for example healthchecks.io) that tells you if it stops checking in even when the PC is off.
 - **Sounds like your team.** Learns from your past replies on Google (or ones you paste in) and from every draft you edit before sending.
+- **Guest history.** Maitre recognises returning guests from the reviews your venue has already had (read from Google when you connect, or imported from a file), so a regular who suddenly leaves a bad review stands out. The *Regulars* page lists who has reviewed more than once, who was usually happy and now isn't, and who hasn't reviewed in a while. Guests are matched by the name on their review and the site, which is a best guess, and this is shown only to you: it is never used in a reply. Nothing is scraped, and nothing about guests' reviews of other places is collected.
 - **Insights.** Week-by-week reviews, average rating, time to reply, and the topics behind complaints, with rising problems highlighted. The same summary can arrive by message every Monday morning.
 
 ## Install

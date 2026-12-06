@@ -14,7 +14,7 @@ from flask import Flask, Response, redirect, render_template, request, session, 
 
 from . import config as cfgmod
 from . import google_auth as gauth
-from . import account, importer
+from . import account, guests, importer
 from .terms import TERMS, TERMS_VERSION
 from .envfile import set_key
 from .generator import CLAUDE_MODELS, PRESETS, friendly_error
@@ -276,7 +276,9 @@ def create_app(svc: Service):
         c = counts()
         sts = {"needs_human": ["needs_human", "error"], "auto_scheduled": ["auto_scheduled"],
                "done": DONE, "all": None}.get(tab)
-        allr = svc.db.list(None, 500)
+        everyone = svc.db.list(None, 5000)
+        allr = everyone[:500]
+        gi = guests.GuestIndex(everyone)
         week = datetime.now(timezone.utc) - timedelta(days=7)
         replied = [r for r in allr if r["status"] in ("posted", "dry_run_posted")
                    and (_dt(r["posted_at"]) or week) >= week]
@@ -288,7 +290,7 @@ def create_app(svc: Service):
                  "dist": [{"stars": k, "n": rated.count(k), "pct": round(100 * rated.count(k) / top)} for k in (5, 4, 3, 2, 1)]}
         title, sub = TITLES.get(tab, TITLES["needs_human"])
         return render_template("dashboard.html", page="dashboard", tab=tab, stats=stats,
-                               reviews=[_ns(r) for r in svc.db.list(sts)],
+                               reviews=[_ns({**r, "guest": gi.profile(r)}) for r in svc.db.list(sts)],
                                msg=request.args.get("msg"), tab_title=title, tab_sub=sub, poll=svc.last_poll,
                                focus=int(request.args.get("focus") or 0), checklist=checklist(),
                                ai_warn=None if health()["ok"] else health())
@@ -780,6 +782,25 @@ def create_app(svc: Service):
         from .insights import build
         return render_template("insights.html", page="insights", ins=_ns(build(svc.db.list(None, 3000))))
 
+    @app.get("/regulars")
+    def regulars_page():
+        rows = svc.db.list(None, 5000)
+        g = guests.regulars(rows)
+        return render_template("regulars.html", page="regulars", regs=g, total=len(rows), msg=request.args.get("msg"),
+                               slipping=sum(1 for x in g if x["slipping"]), quiet=sum(1 for x in g if x["quiet"]),
+                               can_load=bool(getattr(svc.source, "fetch_history", None)))
+
+    @app.post("/history/backfill")
+    def history_backfill():
+        """Loads the listing's earlier reviews as guest history. Read-only; nothing is drafted or posted."""
+        try:
+            n = svc.backfill_history()
+        except Exception as e:
+            return redirect("/regulars?" + urlencode({"msg": "Couldn't load your review history: " + friendly_error(e)}))
+        svc.cfg["history_loaded"] = True
+        cfgmod.save(svc.cfg)
+        return redirect("/regulars?" + urlencode({"msg": f"Added {n} earlier review{'s' if n != 1 else ''} to your guest history."}))
+
     @app.get("/shadow")
     def shadow():
         rows = [r for r in svc.db.list(None, 300) if r.get("draft")]
@@ -852,6 +873,10 @@ def start(background=False):
                         svc.poll()
                         if svc.source.can_post and not svc.db.count_examples("past"):
                             svc.learn_from_google()           # first connection: learn how the team writes
+                        if svc.source.can_post and not svc.cfg.get("history_loaded"):
+                            svc.backfill_history()            # first connection: remember returning guests
+                            svc.cfg["history_loaded"] = True
+                            cfgmod.save(svc.cfg)
                     except Exception as e:
                         print("[loop] check failed:", e)
                 for name, note in importer.scan_inbox(svc, cfgmod.ROOT / "inbox"):

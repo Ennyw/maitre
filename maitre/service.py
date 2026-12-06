@@ -74,6 +74,31 @@ class Service:
                 n += 1
         return n
 
+    def backfill_history(self):
+        """Stores the listing's earlier reviews as guest history, with no drafting and nothing posted.
+        Answered reviews become 'replied_on_google'; unanswered ones that are too old to chase become
+        'history'. Recent unanswered reviews are left for the normal check to draft. Returns how many were added."""
+        fetch = getattr(self.source, "fetch_history", None)
+        if not fetch:
+            return 0
+        cutoff = datetime.now(timezone.utc) - timedelta(days=self.cfg["policy"].get("max_age_days", 30))
+        n = 0
+        with self.lock:
+            for rv in fetch():
+                if self.db.exists(rv["source_id"]):
+                    continue
+                when = norm_ts(rv.get("created_at"), datetime.now(timezone.utc))
+                base = dict(source_id=rv["source_id"], reviewer=rv.get("reviewer", ""), rating=rv.get("rating"),
+                            text=rv.get("text", ""), created_at=when, platform=rv.get("platform"), reasons=[])
+                if rv.get("reply"):
+                    self.db.insert(**base, status="replied_on_google", human_reply=rv["reply"])
+                elif parse_ts(when) < cutoff:
+                    self.db.insert(**base, status="history")
+                else:
+                    continue
+                n += 1
+        return n
+
     # ---- ingest -------------------------------------------------------------
     def add_manual(self, reviewer, rating, text, created_at=None):  # created_at: ISO text, default now
         """Add one review by hand (assisted mode). Returns its id."""

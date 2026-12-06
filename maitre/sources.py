@@ -121,6 +121,28 @@ class GoogleSource:
                      reply=rv["reviewReply"].get("comment", "")) for rv in r.json().get("reviews", [])
                 if (rv.get("reviewReply") or {}).get("comment")]
 
+    def fetch_history(self, max_pages=20):
+        """Every review on this listing, answered or not, so Maitre can recognise returning guests.
+        Read-only: nothing is drafted or posted from this."""
+        s = self._session()
+        out, token = [], None
+        for _ in range(max_pages):                       # up to 1000 reviews
+            params = {"pageSize": 50, "orderBy": "updateTime desc"}
+            if token:
+                params["pageToken"] = token
+            r = s.get(f"{self.BASE}/{self.parent}/reviews", params=params, timeout=30)
+            r.raise_for_status()
+            data = r.json()
+            for rv in data.get("reviews", []):
+                out.append(dict(source_id=rv["reviewId"], reviewer=(rv.get("reviewer") or {}).get("displayName", ""),
+                                rating=STAR.get(rv.get("starRating"), None), text=rv.get("comment", "") or "",
+                                created_at=rv.get("createTime", ""), platform="Google",
+                                reply=(rv.get("reviewReply") or {}).get("comment", "")))
+            token = data.get("nextPageToken")
+            if not token:
+                break
+        return out
+
     def get_reply(self, source_id):
         r = self._session().get(f"{self.BASE}/{self.parent}/reviews/{source_id}", timeout=30)
         if r.status_code == 404:

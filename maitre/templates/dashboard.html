@@ -44,58 +44,96 @@
   </section>
   {% endif %}
 
-  {% for r in reviews %}
-  {% set a = r.analysis or {} %}
-  {% set sev = 'neg' if (r.rating or 0) <= 2 else 'flag' if (r.status=='needs_human' and r.reasons) or r.status=='error' else 'done' if r.status in ('posted','dry_run_posted','skipped','replied_on_google') else '' %}
-  <article id="r{{ r.id }}" class="card rv {{ sev }} {{ 'focus' if focus == r.id }}">
-    <div class="pane">
-      <div class="who"><div class="avw"><div class="av c{{ r.id % 6 }}">{{ (r.reviewer or '?')[0]|upper }}</div>{% if r.platform %}{{ plat(r.platform) }}{% endif %}</div>
-        <div><b>{{ r.reviewer or 'Anonymous' }}</b><small>{{ r.created_at|ago }}{% if r.platform %} · {{ r.platform }}{% endif %}</small></div>
-        <div class="stars" role="img" aria-label="{{ r.rating }} out of 5 stars">{% for n in range(1,6) %}{{ star(n <= (r.rating or 0)) }}{% endfor %}</div></div>
-      <p class="txt {{ 'none' if not r.text }}">{{ r.text or 'Rating only, no written review' }}</p>
-      <div class="chips">
-        {% if a.sentiment %}<span class="chip {{ 'pos' if 'positive' in a.sentiment else 'neg' if a.sentiment=='negative' else 'mid' }}">{{ a.sentiment.replace('_',' ') }}</span>{% endif %}
-        {% if r.urgent and r.status in ('needs_human','error') %}<span class="chip neg">{{ ic('alert') }}urgent</span>{% endif %}
-        {% if r.claimed_by %}<span class="chip">{{ ic('user') }}{{ r.claimed_by }} is on it</span>{% endif %}
-        {% if r.status=='needs_human' and not r.reasons %}<span class="chip pos">{{ ic('check') }}looks safe to send</span>{% endif %}
-        {% for t in (a.topics or [])[:5] %}<span class="chip">{{ t }}</span>{% endfor %}
-      </div>
-      {% if r.reasons and r.status=='needs_human' %}
-      <div class="why"><b>{{ ic('alert') }}Why a person is needed</b><ul>{% for x in r.reasons|unique %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
-    </div>
-
-    <div class="pane reply">
-     {% if r.status in ('needs_human','error') %}
-      <form method=post action="/review/{{ r.id }}/approve">
-        <div class="lab"><span class="ai">{{ ic('spark') }}{{ 'Draft reply' if r.draft else 'Your reply' }}</span>{% if r.draft %}<span class="aihint">AI can make mistakes. Read it before sending.</span>{% endif %}<span class="cc num"></span></div>
-        <textarea id="t{{ r.id }}" name=text maxlength=4000 aria-label="Reply to {{ r.reviewer }}" placeholder="Write your reply here, or press Redraft" oninput="cc(this)">{{ r.draft or '' }}</textarea>
-        <div class="acts">
-          {% if can_post %}<button class="btn pri" data-busy="Posting…"><span>{{ 'Approve (test)' if cfg.policy.dry_run else 'Post to Google' }}</span></button>
-          {% else %}<button class="btn pri" type="button" onclick="copyReply(this,'{{ cfg.source.google_reply_url or 'https://business.google.com/reviews' }}')">{{ ic('copy') }}<span>Copy and open Google</span></button>
-          <button class="btn" formaction="/review/{{ r.id }}/posted" title="Click once you've pasted the reply into Google">{{ ic('check') }}I've posted it</button>{% endif %}
-          <button class="btn" formaction="/review/{{ r.id }}/regenerate" formnovalidate data-busy="Writing…">{{ ic('refresh') }}<span>Redraft</span></button>
-          <button class="btn quiet danger sp" formaction="/review/{{ r.id }}/skip" formnovalidate onclick="return confirm('Skip without replying? You can bring it back later.')">Skip</button>
+  {% if reviews %}
+  <div class="inbox" id="inbox">
+    <nav class="rows" aria-label="Reviews">
+      {% for r in reviews %}
+      {% set sev = 'neg' if (r.rating or 0) <= 2 else 'flag' if (r.status=='needs_human' and r.reasons) or r.status=='error' else 'done' if r.status in ('posted','dry_run_posted','skipped','replied_on_google','history') else '' %}
+      <a class="irow {{ sev }}" href="#r{{ r.id }}" data-r="{{ r.id }}">
+        <div class="avw"><div class="av c{{ r.id % 6 }}">{{ (r.reviewer or '?')[0]|upper }}</div>{% if r.platform %}{{ plat(r.platform) }}{% endif %}</div>
+        <div class="rb">
+          <div class="rt"><b>{{ r.reviewer or 'Anonymous' }}</b><span class="when">{{ r.created_at|ago }}</span></div>
+          <div class="stars sm rs" role="img" aria-label="{{ r.rating }} out of 5 stars">{% for n in range(1,6) %}{{ star(n <= (r.rating or 0)) }}{% endfor %}</div>
+          <p>{{ (r.text or 'Rating only, no written review')|truncate(120, True, '…') }}</p>
+          <div class="rc">
+            {% if r.urgent and r.status in ('needs_human','error') %}<span class="chip neg">urgent</span>{% endif %}
+            {% if r.guest and r.guest.slipping %}<span class="chip neg">usually happy</span>{% elif r.guest and r.guest.regular %}<span class="chip pos">regular</span>{% elif r.guest and r.guest.count %}<span class="chip">been before</span>{% endif %}
+            {% if r.status=='needs_human' and not r.reasons %}<span class="chip pos">safe to send</span>{% endif %}
+          </div>
         </div>
-      </form>{% if r.error %}<div class="err">{{ r.error }}</div>{% endif %}
-      {% if r.reasons and not r.claimed_by %}<form method=post action="/review/{{ r.id }}/claim" class="acts" style="margin-top:8px" onsubmit="var n=localStorage.getItem('maitre_name')||prompt('Your name, so the team knows who is on it:');if(!n)return false;localStorage.setItem('maitre_name',n);this.name.value=n">
-        <input type=hidden name=name><button class="btn quiet" style="padding:4px 8px;font-size:13px">I'm handling this</button></form>{% endif %}
-     {% elif r.status=='auto_scheduled' %}
-      <div class="lab"><span class="ai">{{ ic('clock') }}Scheduled reply</span></div>
-      <div class="sent">{{ r.final_reply }}</div>
-      <div class="meta"><span>Posts automatically {{ r.scheduled_at|ago(future=True) }}</span>
-        <form method=post action="/review/{{ r.id }}/hold" style="margin-left:auto"><button class="btn quiet danger">Hold for a person</button></form></div>
-     {% elif r.status=='replied_on_google' %}
-      <div class="lab"><span>Already answered</span></div>
-      <p class="txt none">This review was answered on Google directly, so nothing will be posted from here.</p>
-     {% else %}
-      <div class="lab"><span>{{ 'Skipped' if r.status=='skipped' else 'Reply' }}</span></div>
-      {% if r.final_reply %}<div class="sent">{{ r.final_reply }}</div>{% endif %}
-      <div class="meta">{% if r.status=='dry_run_posted' %}<span class="chip">test only</span>{% elif r.status=='posted' %}<span class="chip pos">done</span>{% endif %}
-        {% if r.posted_by %}<span>by {{ 'a person' if r.posted_by=='human' else 'automation' }}, {{ r.posted_at|ago }}</span>{% endif %}
-        {% if r.status=='skipped' or (r.status=='posted' and not can_post) %}<form method=post action="/review/{{ r.id }}/reopen" style="margin-left:auto"><button class="btn quiet">Reopen</button></form>{% endif %}</div>
-     {% endif %}
+      </a>
+      {% endfor %}
+    </nav>
+
+    <div class="detail">
+      {% for r in reviews %}
+      {% set a = r.analysis or {} %}
+      {% set sev = 'neg' if (r.rating or 0) <= 2 else 'flag' if (r.status=='needs_human' and r.reasons) or r.status=='error' else 'done' if r.status in ('posted','dry_run_posted','skipped','replied_on_google','history') else '' %}
+      <article id="r{{ r.id }}" class="card rv {{ sev }} {{ 'focus' if focus == r.id }}" data-r="{{ r.id }}">
+        <button class="btn quiet back" type="button">← All reviews</button>
+        <div class="pane">
+          <div class="who"><div class="avw"><div class="av c{{ r.id % 6 }}">{{ (r.reviewer or '?')[0]|upper }}</div>{% if r.platform %}{{ plat(r.platform) }}{% endif %}</div>
+            <div><b>{{ r.reviewer or 'Anonymous' }}</b><small>{{ r.created_at|ago }}{% if r.platform %} · {{ r.platform }}{% endif %}</small></div>
+            <div class="stars" role="img" aria-label="{{ r.rating }} out of 5 stars">{% for n in range(1,6) %}{{ star(n <= (r.rating or 0)) }}{% endfor %}</div></div>
+          <p class="txt {{ 'none' if not r.text }}">{{ r.text or 'Rating only, no written review' }}</p>
+          <div class="chips">
+            {% if a.sentiment %}<span class="chip {{ 'pos' if 'positive' in a.sentiment else 'neg' if a.sentiment=='negative' else 'mid' }}">{{ a.sentiment.replace('_',' ') }}</span>{% endif %}
+            {% if r.urgent and r.status in ('needs_human','error') %}<span class="chip neg">{{ ic('alert') }}urgent</span>{% endif %}
+            {% if r.claimed_by %}<span class="chip">{{ ic('user') }}{{ r.claimed_by }} is on it</span>{% endif %}
+            {% if r.status=='needs_human' and not r.reasons %}<span class="chip pos">{{ ic('check') }}looks safe to send</span>{% endif %}
+            {% for t in (a.topics or [])[:5] %}<span class="chip">{{ t }}</span>{% endfor %}
+          </div>
+          {% if r.reasons and r.status=='needs_human' %}
+          <div class="why"><b>{{ ic('alert') }}Why a person is needed</b><ul>{% for x in r.reasons|unique %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+
+          {% if r.guest %}
+          <div class="guest {{ 'warn' if r.guest.slipping }}">
+            <div class="gh">{{ ic('user') }}<b>Guest history</b>{% if r.guest.count and r.guest.weak %}<small>name match only, could be a different person</small>{% endif %}</div>
+            {% if r.guest.count %}
+            <p>Reviewed here {{ r.guest.count }} time{{ 's' if r.guest.count != 1 }} before{% if r.guest.avg %}, averaging {{ r.guest.avg }} stars{% endif %}. First review {{ r.guest.first|ago }}, latest before this {{ r.guest.last|ago }}.{% if r.guest.slipping %} <b>Usually happy, so this one is worth a personal reply.</b>{% endif %}</p>
+            <ul>{% for p in r.guest.prev[:3] %}<li><span class="num">{{ p.rating or '–' }}★</span> {{ p.created_at|ago }}{% if p.text %} · “{{ p.text|truncate(90) }}”{% endif %}</li>{% endfor %}</ul>
+            {% else %}<p class="muted">The first review from this guest that Maitre has seen.</p>{% endif %}
+          </div>{% endif %}
+        </div>
+
+        <div class="pane reply">
+         {% if r.status in ('needs_human','error') %}
+          <form method=post action="/review/{{ r.id }}/approve">
+            <div class="lab"><span class="ai">{{ ic('spark') }}{{ 'Draft reply' if r.draft else 'Your reply' }}</span>{% if r.draft %}<span class="aihint">AI can make mistakes. Read it before sending.</span>{% endif %}<span class="cc num"></span></div>
+            <textarea id="t{{ r.id }}" name=text maxlength=4000 aria-label="Reply to {{ r.reviewer }}" placeholder="Write your reply here, or press Redraft" oninput="cc(this)">{{ r.draft or '' }}</textarea>
+            <div class="acts">
+              {% if can_post %}<button class="btn pri" data-busy="Posting…"><span>{{ 'Approve (test)' if cfg.policy.dry_run else 'Post to Google' }}</span></button>
+              {% else %}<button class="btn pri" type="button" onclick="copyReply(this,'{{ cfg.source.google_reply_url or 'https://business.google.com/reviews' }}')">{{ ic('copy') }}<span>Copy and open Google</span></button>
+              <button class="btn" formaction="/review/{{ r.id }}/posted" title="Click once you've pasted the reply into Google">{{ ic('check') }}I've posted it</button>{% endif %}
+              <button class="btn" formaction="/review/{{ r.id }}/regenerate" formnovalidate data-busy="Writing…">{{ ic('refresh') }}<span>Redraft</span></button>
+              <button class="btn quiet danger sp" formaction="/review/{{ r.id }}/skip" formnovalidate onclick="return confirm('Skip without replying? You can bring it back later.')">Skip</button>
+            </div>
+          </form>{% if r.error %}<div class="err">{{ r.error }}</div>{% endif %}
+          {% if r.reasons and not r.claimed_by %}<form method=post action="/review/{{ r.id }}/claim" class="acts" style="margin-top:8px" onsubmit="var n=localStorage.getItem('maitre_name')||prompt('Your name, so the team knows who is on it:');if(!n)return false;localStorage.setItem('maitre_name',n);this.name.value=n">
+            <input type=hidden name=name><button class="btn quiet" style="padding:4px 8px;font-size:13px">I'm handling this</button></form>{% endif %}
+         {% elif r.status=='auto_scheduled' %}
+          <div class="lab"><span class="ai">{{ ic('clock') }}Scheduled reply</span></div>
+          <div class="sent">{{ r.final_reply }}</div>
+          <div class="meta"><span>Posts automatically {{ r.scheduled_at|ago(future=True) }}</span>
+            <form method=post action="/review/{{ r.id }}/hold" style="margin-left:auto"><button class="btn quiet danger">Hold for a person</button></form></div>
+         {% elif r.status=='replied_on_google' %}
+          <div class="lab"><span>Already answered</span></div>
+          {% if r.human_reply %}<div class="sent">{{ r.human_reply }}</div>{% else %}<p class="txt none">This review was answered on Google directly, so nothing will be posted from here.</p>{% endif %}
+         {% elif r.status=='history' %}
+          <div class="lab"><span>Earlier review</span></div>
+          <p class="txt none">Kept for the guest history. It is older than the window Maitre replies in, so no reply is drafted.</p>
+         {% else %}
+          <div class="lab"><span>{{ 'Skipped' if r.status=='skipped' else 'Reply' }}</span></div>
+          {% if r.final_reply %}<div class="sent">{{ r.final_reply }}</div>{% endif %}
+          <div class="meta">{% if r.status=='dry_run_posted' %}<span class="chip">test only</span>{% elif r.status=='posted' %}<span class="chip pos">done</span>{% endif %}
+            {% if r.posted_by %}<span>by {{ 'a person' if r.posted_by=='human' else 'automation' }}, {{ r.posted_at|ago }}</span>{% endif %}
+            {% if r.status=='skipped' or (r.status=='posted' and not can_post) %}<form method=post action="/review/{{ r.id }}/reopen" style="margin-left:auto"><button class="btn quiet">Reopen</button></form>{% endif %}</div>
+         {% endif %}
+        </div>
+      </article>
+      {% endfor %}
     </div>
-  </article>
+  </div>
   {% else %}
   <div class="card empty">
     {% if tab == 'needs_human' and not stats.n %}
@@ -108,5 +146,5 @@
       {{ ic('list') }}<h3>Nothing here yet</h3><p>Reviews will show up here.</p>
     {% endif %}
   </div>
-  {% endfor %}
+  {% endif %}
 {% endblock %}
