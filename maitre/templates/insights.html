@@ -2,7 +2,7 @@
 {% from "_icons.html" import ic %}
 {% block content %}
   <div class="head">
-    <div><h2>Insights</h2><p>What guests are saying, week by week, so you can see what is slipping.</p></div>
+    <div><h2>Insights</h2><p>What {{ biz.customers }} are saying, week by week, so you can see what is slipping.</p></div>
   </div>
 
   {% if not ins.any %}
@@ -58,7 +58,7 @@
 
   <div class="grid2">
     <section class="card sec">
-      <h3>What guests are unhappy about</h3><p class="sub">This week, against last week.</p>
+      <h3>What {{ biz.customers }} are unhappy about</h3><p class="sub">This week, against last week.</p>
       {% for c in ins.complaints %}
       <p style="display:flex;gap:10px;align-items:center;margin:8px 0"><b style="text-transform:capitalize">{{ c.topic }}</b>
         <span class="num" style="margin-left:auto;color:var(--muted)">{{ c.now }} (was {{ c.prev }})</span>
@@ -66,7 +66,7 @@
       {% else %}<p class="sub">No complaints this week.</p>{% endfor %}
     </section>
     <section class="card sec">
-      <h3>What guests praise</h3><p class="sub">This week, against last week.</p>
+      <h3>What {{ biz.customers }} praise</h3><p class="sub">This week, against last week.</p>
       {% for c in ins.praise %}
       <p style="display:flex;gap:10px;align-items:center;margin:8px 0"><b style="text-transform:capitalize">{{ c.topic }}</b>
         <span class="num" style="margin-left:auto;color:var(--muted)">{{ c.now }} (was {{ c.prev }})</span></p>

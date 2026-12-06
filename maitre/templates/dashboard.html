@@ -88,11 +88,11 @@
 
           {% if r.guest %}
           <div class="guest {{ 'warn' if r.guest.slipping }}">
-            <div class="gh">{{ ic('user') }}<b>Guest history</b>{% if r.guest.count and r.guest.weak %}<small>name match only, could be a different person</small>{% endif %}</div>
+            <div class="gh">{{ ic('user') }}<b>{{ biz.customer|capitalize }} history</b>{% if r.guest.count and r.guest.weak %}<small>name match only, could be a different person</small>{% endif %}</div>
             {% if r.guest.count %}
             <p>Reviewed here {{ r.guest.count }} time{{ 's' if r.guest.count != 1 }} before{% if r.guest.avg %}, averaging {{ r.guest.avg }} stars{% endif %}. First review {{ r.guest.first|ago }}, latest before this {{ r.guest.last|ago }}.{% if r.guest.slipping %} <b>Usually happy, so this one is worth a personal reply.</b>{% endif %}</p>
             <ul>{% for p in r.guest.prev[:3] %}<li><span class="num">{{ p.rating or '–' }}★</span> {{ p.created_at|ago }}{% if p.text %} · “{{ p.text|truncate(90) }}”{% endif %}</li>{% endfor %}</ul>
-            {% else %}<p class="muted">The first review from this guest that Maitre has seen.</p>{% endif %}
+            {% else %}<p class="muted">The first review from this {{ biz.customer }} that Maitre has seen.</p>{% endif %}
           </div>{% endif %}
         </div>
 
@@ -121,7 +121,7 @@
           {% if r.human_reply %}<div class="sent">{{ r.human_reply }}</div>{% else %}<p class="txt none">This review was answered on Google directly, so nothing will be posted from here.</p>{% endif %}
          {% elif r.status=='history' %}
           <div class="lab"><span>Earlier review</span></div>
-          <p class="txt none">Kept for the guest history. It is older than the window Maitre replies in, so no reply is drafted.</p>
+          <p class="txt none">Kept for the {{ biz.customer }} history. It is older than the window Maitre replies in, so no reply is drafted.</p>
          {% else %}
           <div class="lab"><span>{{ 'Skipped' if r.status=='skipped' else 'Reply' }}</span></div>
           {% if r.final_reply %}<div class="sent">{{ r.final_reply }}</div>{% endif %}

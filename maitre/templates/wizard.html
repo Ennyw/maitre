@@ -24,7 +24,7 @@
 
     {% if step == 1 %}
     <h2>Welcome to {{ product }}</h2>
-    <p class="lead">Your Google reviews, answered in your restaurant's own voice. You will need an AI key of your own.</p>
+    <p class="lead">Your Google reviews, answered in your own voice. You will need an AI key of your own.</p>
     <ol class="how">
       <li><span class="n">1</span><div><b>Connect your reviews</b><span>With a Google Business key, or by importing a file. This step is a little technical.</span></div></li>
       <li><span class="n">2</span><div><b>Replies write themselves</b><span>Each one mentions what the guest actually said and sounds like you, not a template.</span></div></li>
@@ -33,15 +33,16 @@
     <div class="nav2"><a class="btn pri sp" href="/welcome/2">Get started</a></div>
 
     {% elif step == 2 %}
-    <h2>Tell us about your restaurant</h2>
+    <h2>Tell us about your business</h2>
     <p class="lead">Replies are written as your team, so a few details go a long way.</p>
     <form method=post action="/welcome/2" class="form">
       <div class="grid2">
-        <label>Restaurant name<input name=r_name value="{{ r.name }}" required></label>
+        <label>Business name<input name=r_name value="{{ r.name }}" required></label>
         <label>Town or area<input name=r_location value="{{ r.location }}" placeholder="e.g. Cardiff"></label>
       </div>
-      <label>What kind of place is it?<input name=r_cuisine value="{{ r.cuisine }}" placeholder="e.g. family grill with a salad bar"></label>
-      <label>How should unhappy guests contact you?<small>An email address or phone number. It appears in replies to complaints.</small>
+      <label>What kind of business is it?<small>Restaurants have a measured safety check. Other types are new and not yet measured, so keep Test mode on and read each draft before it goes out.</small><select name=r_type>{% for k, t in biz_types.items() %}<option value="{{ k }}" {{ 'selected' if k == biz_key }}>{{ t.label }}</option>{% endfor %}</select></label>
+      <label>A few words about it<input name=r_cuisine value="{{ r.cuisine }}" placeholder="{{ biz.about_hint }}"></label>
+      <label>How should unhappy {{ biz.customers }} contact you?<small>An email address or phone number. It appears in replies to complaints.</small>
         <input name=r_contact value="{{ '' if ('example.com' in r.contact_for_complaints or 'add the real' in r.contact_for_complaints) else r.contact_for_complaints }}" placeholder="e.g. manager@yourrestaurant.com"></label>
       <div>
         <div style="font-weight:600;font-size:13px;margin-bottom:8px">How should replies sound?</div>
@@ -102,7 +103,7 @@
 
     {% elif step == 4 %}
     <h2>Connect your Google reviews</h2>
-    <p class="lead">Sign in once and {{ product }} finds your restaurant, collects new reviews and replies for you.</p>
+    <p class="lead">Sign in once and {{ product }} finds your business, collects new reviews and replies for you.</p>
     <form method=post action="/welcome/4" class="form">
       <div class="opts">
         <label class="opt"><input type=radio name=source value=google {{ 'checked' if cfg.get('wants_google', True) }}><span class="box"><b>Sign in with Google <span class="pill">Automatic</span></b><small>Use the Google account that manages your Business Profile. We only ask to read and answer reviews.</small></span></label>
@@ -112,7 +113,7 @@
         {% if g.connected %}
           <div class="ok-line">{{ ic('check') }}Connected</div><div style="margin-top:4px">Google is already linked. Press Continue.</div>
         {% elif g.has_client %}
-          <div>Press <b>Continue</b> and Google will ask you to sign in and choose your restaurant.</div>
+          <div>Press <b>Continue</b> and Google will ask you to sign in and choose your business.</div>
         {% else %}
           <b>One-off setup for Google (about five minutes)</b>
           <ol><li>Open <b>console.cloud.google.com</b>, create a project, and turn on the <b>Google My Business API</b>, <b>My Business Account Management API</b> and <b>My Business Business Information API</b>.</li>

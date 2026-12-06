@@ -5,6 +5,8 @@ or rating hit always routes to a human, whatever the model says.
 """
 import re
 
+from . import business
+
 
 def _kw(k):
     """Keyword -> regex. Matches at a word start ('allerg' catches 'allergic');
@@ -20,7 +22,8 @@ def rule_flags(rating, text, cfg):
     if rating is None or rating < pol["auto_max_rating_floor"]:
         reasons.append(f"Rating is {rating}★ (auto-reply only at {pol['auto_max_rating_floor']}★ and above)")
     low = (text or "").lower()
-    hits = sorted({k.strip() for k in pol["always_human_keywords"] if _kw(k).search(low)})
+    words = list(pol["always_human_keywords"]) + business.extra_keywords(cfg)   # the type's own words, on top of yours
+    hits = sorted({k.strip() for k in words if _kw(k).search(low)})
     if hits:
         reasons.append("Sensitive wording: " + ", ".join(hits))
     if len(text or "") < pol.get("min_chars_for_auto", 0):

@@ -1,5 +1,6 @@
 """Turns the Settings form into config changes (with validation)."""
 import re
+from . import business
 from .generator import PRESETS
 
 
@@ -20,6 +21,8 @@ def apply_form(cfg, f):
     for k, fld in (("location", "r_location"), ("cuisine", "r_cuisine"), ("signoff", "r_signoff"),
                    ("tone", "r_tone"), ("contact_for_complaints", "r_contact")):
         r[k] = f.get(fld, r[k]).strip()
+    if f.get("r_type") in business.TYPES:
+        r["business_type"] = f["r_type"]
     if f.get("r_spelling") in ("British", "American"):
         r["spelling"] = f["r_spelling"]
     r["facts_you_may_mention"] = _lines(f.get("r_facts"))

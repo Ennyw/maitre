@@ -12,7 +12,7 @@
 <div id="tiles">
   <h3 class="tile-h">The basics</h3>
   <div class="tiles">
-    <button type="button" class="tile-btn" data-go="restaurant"><span class="ico">{{ ic('list') }}</span><b>Your restaurant</b>
+    <button type="button" class="tile-btn" data-go="restaurant"><span class="ico">{{ ic('list') }}</span><b>Your business</b>
       <span class="st">{{ cfg.restaurant.name }}{% if cfg.restaurant.location %}, {{ cfg.restaurant.location }}{% endif %}</span></button>
     <button type="button" class="tile-btn" data-go="ai"><span class="ico">{{ ic('spark') }}</span><b>The AI</b>
       <span class="st {{ '' if ai_status.ok else 'warn' }}">{{ ai_status.label }}</span></button>
@@ -37,14 +37,15 @@
 </div>
 
 <section class="card sec" id="restaurant" data-sec="restaurant">
-  <h3>Your restaurant</h3><p class="sub">Replies are written as your team.</p>
+  <h3>Your business</h3><p class="sub">Replies are written as your team.</p>
   <div class="grid2">
     <label>Name<input name=r_name value="{{ cfg.restaurant.name }}"></label>
     <label>Town or area<input name=r_location value="{{ cfg.restaurant.location }}"></label>
-    <label>What kind of place is it?<input name=r_cuisine value="{{ cfg.restaurant.cuisine }}"></label>
+    <label>Type of business<small>Restaurants have a measured safety check. Other types are new and not yet measured, so keep Test mode on and read each draft before it goes out.</small><select name=r_type>{% for k, t in biz_types.items() %}<option value="{{ k }}" {{ 'selected' if k == biz_key }}>{{ t.label }}</option>{% endfor %}</select></label>
+    <label>A few words about it<input name=r_cuisine value="{{ cfg.restaurant.cuisine }}" placeholder="{{ biz.about_hint }}"></label>
     <label>Sign-off<input name=r_signoff value="{{ cfg.restaurant.signoff }}"></label>
   </div>
-  <label>How should unhappy guests contact you?<small>An email address or phone number. It appears in replies to complaints.</small><input name=r_contact value="{{ cfg.restaurant.contact_for_complaints }}"></label>
+  <label>How should unhappy {{ biz.customers }} contact you?<small>An email address or phone number. It appears in replies to complaints.</small><input name=r_contact value="{{ cfg.restaurant.contact_for_complaints }}"></label>
   <div>
     <div style="font-weight:600;font-size:13px;margin-bottom:8px">How should replies sound?</div>
     <div class="tones">
@@ -180,7 +181,7 @@
     <p class="sub" style="margin:0">Get told the moment a review needs a person, wherever you will actually see it. Urgent ones (illness, allergy, legal) are sent again if nobody picks them up. You also get a weekly summary on Monday mornings and a warning if Maitre stops checking or has been switched off.</p>
     <div class="grid3">
       <label><span><input type=checkbox name=n_email value="1" {{ 'checked' if cfg.notify.email_enabled }}> Email</span>
-        <small>Who to email (separate with commas)</small><input name=n_to value="{{ cfg.notify.to|join(', ') }}" placeholder="manager@yourrestaurant.com"></label>
+        <small>Who to email (separate with commas)</small><input name=n_to value="{{ cfg.notify.to|join(', ') }}" placeholder="manager@yourbusiness.com"></label>
       <label><span><input type=checkbox name=n_tg value="1" {{ 'checked' if cfg.notify.telegram_enabled }}> Telegram</span>
         <small>Chat ID</small><input name=n_chat value="{{ cfg.notify.telegram_chat_id }}" placeholder="e.g. 123456789">
         <small>Bot token (saved privately)</small><input name=n_tg_token type=password autocomplete=off placeholder="{{ 'saved' if tg_saved else 'paste once' }}"></label>

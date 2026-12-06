@@ -20,7 +20,8 @@ from .envfile import set_key
 from .generator import CLAUDE_MODELS, PRESETS, friendly_error
 from .service import Service
 from .settings_form import apply_form
-from .tones import TONES, tone_key
+from . import business
+from .tones import tone_key
 
 TABS = [("needs_human", "Needs a person", "inbox"), ("auto_scheduled", "Scheduled", "clock"),
         ("done", "Replied", "check"), ("all", "All reviews", "list")]
@@ -263,7 +264,8 @@ def create_app(svc: Service):
         from . import updater
         updater.check_soon()
         return dict(update=updater.available(), cfg=_ns(svc.cfg), brand=brand_tokens({**BRAND, **{k: v for k, v in svc.cfg.get("brand", {}).items() if k in BRAND}}),
-                    product=PRODUCT, tabs=TABS,
+                    product=PRODUCT, tabs=TABS, biz=business.info(svc.cfg), biz_key=business.key(svc.cfg),
+                    biz_types=business.TYPES, biz_measured=business.is_measured(svc.cfg),
                     counts=counts(), last_check=svc.last_poll, can_post=svc.source.can_post, page="", tab="")
 
     def go(msg, **kw):
@@ -433,7 +435,7 @@ def create_app(svc: Service):
 
     def wiz(step, **extra):
         extra.setdefault("msg", request.args.get("msg"))
-        return render_template("wizard.html", page="wizard", step=step, steps=STEPS, tones=TONES, g=g_state(),
+        return render_template("wizard.html", page="wizard", step=step, steps=STEPS, tones=business.tones_for(svc.cfg), g=g_state(),
                                tone_now=tone_key(svc.cfg["restaurant"]["tone"]), **extra)
 
     # ---- Google sign-in -------------------------------------------------------------
@@ -613,6 +615,8 @@ def create_app(svc: Service):
         f, cfg = request.form, svc.cfg
         if step == 2:
             r = cfg["restaurant"]
+            if f.get("r_type") in business.TYPES:
+                r["business_type"] = f["r_type"]
             old_auto = r.get("signoff", "") in ("", f"The {r['name']} team") or "Example" in r.get("signoff", "")
             r["name"] = f.get("r_name", r["name"]).strip() or r["name"]
             r["location"] = f.get("r_location", "").strip()
@@ -621,7 +625,7 @@ def create_app(svc: Service):
             r["spelling"] = "American" if f.get("r_spelling") == "American" else "British"
             if old_auto:
                 r["signoff"] = f"The {r['name']} team"
-            for k, _, text, _ in TONES:
+            for k, _, text, _ in business.tones_for(cfg):
                 if f.get("tone_key") == k:
                     r["tone"] = text
         elif step == 3:
@@ -663,7 +667,7 @@ def create_app(svc: Service):
 
     # ---- settings -------------------------------------------------------------
     def settings_page(msg=None, test=None, anchor=None):
-        return render_template("settings.html", page="settings", msg=msg, test_result=test, anchor=anchor, tones=TONES,
+        return render_template("settings.html", page="settings", msg=msg, test_result=test, anchor=anchor, tones=business.tones_for(svc.cfg),
                                tone_now=tone_key(svc.cfg["restaurant"]["tone"]),
                                providers=PROVIDERS, sources=SOURCES, claude_models=CLAUDE_MODELS, g=g_state(),
                                ai_status=_ns(ai_health(svc.cfg)), upd=_ns(_updater_view()), voice_count=svc.db.count_examples(),

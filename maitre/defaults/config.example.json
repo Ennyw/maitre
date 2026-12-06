@@ -2,6 +2,7 @@
   "restaurant": {
     "name": "The Example Kitchen",
     "location": "Anytown",
+    "business_type": "restaurant",
     "cuisine": "neighbourhood restaurant",
     "signoff": "The Example Kitchen team",
     "manager_name": "the management team",

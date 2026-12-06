@@ -2,7 +2,8 @@
 
 # Maitre
 
-**Free reply drafts for your Google reviews, in your restaurant's own voice.**
+**Free reply drafts for your Google reviews, in your own voice.**
+Built first for restaurants and pubs, and now set up for hotels, salons, garages, shops and other local businesses too.
 Happy reviews get answered. Anything sensitive waits for a person.
 
 Runs on your own Windows PC. No subscription, no account with us, and your reviews never pass through anyone's server.
@@ -50,7 +51,7 @@ automated reply to a complaint does real damage. Maitre handles the volume and k
 
 <table>
 <tr>
-<td width="50%"><img src="docs/img/setup.png" alt="Setup guide"><br><sub><b>A six-step setup guide.</b> Restaurant details, tone presets with sample replies, AI choice and test, how reviews arrive.</sub></td>
+<td width="50%"><img src="docs/img/setup.png" alt="Setup guide"><br><sub><b>A six-step setup guide.</b> Business details and type, tone presets with sample replies, AI choice and test, how reviews arrive.</sub></td>
 <td width="50%"><img src="docs/img/settings.png" alt="Settings"><br><sub><b>Settings, one section at a time.</b> Tone, sensitive wording, automation rules, alerts and colours.</sub></td>
 </tr>
 <tr>
@@ -64,6 +65,8 @@ automated reply to a complaint does real damage. Maitre handles the volume and k
 </table>
 
 ## Built so you can trust it
+
+- **Pick your kind of business.** Restaurant or pub, hotel or B&B, salon or spa, garage or trades, shop, or something else. The type changes the wording, the sample replies and the extra words that always go to a person (for example a burn at a salon or bed bugs at a hotel). Restaurants are the only type with a measured safety check so far; the others are new, so keep Test mode on and read each draft. Health care (dentists, clinics) is deliberately not offered, because even a friendly public reply can reveal that someone is a patient.
 
 - **Shadow check.** Keep Test mode on and Maitre drafts but sends nothing. The *Shadow check* page puts each draft beside what your team actually wrote (read from Google automatically, or pasted) so you can rate it. It shows how many replies Maitre would send by itself and how many of those you'd reject. Go live when that number is zero.
 - **Measured safety net.** `maitre-eval` runs 65 labelled reviews (clean praise, illness and allergy claims, legal threats, hidden complaints inside 5-star reviews, questions, other languages, prompt-injection attempts) through the live checks and reports any review that needed a person but would have been sent automatically. The aim is zero. You can test it on your own labelled reviews with `--file`. On the built-in set, Gemini's free tier missed none of 35 and over-escalated none of 30. That is a small set, so treat it as a regression check, not a guarantee.
@@ -121,7 +124,7 @@ a server, create the Google OAuth client as a **Web application** and register
 `https://your-domain/google/callback` as its redirect address; a Desktop client only works on your own computer.
 
 ## First run
-The first time you open it, a six-step setup guide walks you through your restaurant's details, how
+The first time you open it, a six-step setup guide walks you through your business's details, how
 replies should sound (four presets with sample replies), choosing and testing the AI (paste a key
 and press *Save and test*), how reviews arrive, and what should always get a human look. Keys are
 saved to `.env`, never to `config.json`. Afterwards a short checklist on the dashboard shows what is
