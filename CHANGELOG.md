@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Licence: Maitre is now free and open-source under the GNU AGPL-3.0 (AGPL-3.0-only), with a paid commercial
+  licence for anyone who wants to keep their changes private. Agencies may run it for clients. Earlier releases keep
+  their licence: MIT up to v0.2.7, PolyForm Internal Use 1.0.0 for v0.2.8 to v0.2.13. The in-app terms change
+  to match, so everyone is asked to agree again.
+
 - Security: the dashboard refuses requests from other websites (cross-site posts and DNS rebinding).
 - Settings, keys, the account and Google sign-in are saved atomically and readable only by the user.
 - A review can no longer be answered twice when the background check and a person act at the same moment,
