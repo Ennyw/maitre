@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h2>What left this PC</h2><p>Every connection Maitre has made to another computer, what that service is for, and what kind of data goes there. Maitre has no server of its own and nothing is sold or shared: this page lets you check that.</p></div>
+  <div class="sp"><a class="btn quiet" href="/settings">Back to Settings</a></div></div>
+
+<div class="card" style="padding:22px 24px">
+  <h3 style="margin-bottom:6px">Where your data goes</h3>
+  {% if internet %}
+  <p style="color:var(--muted);margin:0 0 12px">{{ internet|length }} service{{ '' if internet|length == 1 else 's' }} on the internet{% if rows|length > internet|length %}, plus this PC or your own network{% endif %}. Only the address, size and result are recorded, never the content.</p>
+  {% elif rows %}
+  <p style="color:var(--muted);margin:0 0 12px">Nothing has gone to the internet. Every connection stayed on this PC or your own network.</p>
+  {% else %}
+  <p style="color:var(--muted);margin:0">No connections yet. They appear here as Maitre drafts, checks for reviews, sends alerts or checks for updates.</p>
+  {% endif %}
+  {% if rows %}
+  <table class="diag">
+    <thead><tr><th scope="col">Service</th><th scope="col">What goes there</th><th scope="col">Times</th><th scope="col">Last</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><th scope="row">{{ r.what }}<br><small style="color:var(--muted);font-weight:400">{{ r.host }}</small></th>
+        <td>{{ r.sends }}</td>
+        <td style="white-space:nowrap">{{ r.count }}{% if r.failed %} <span class="chip neg">{{ r.failed }} failed</span>{% endif %}</td>
+        <td style="white-space:nowrap">{{ r.last|ago }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+</div>
+
+{% if recent %}
+<div class="card" style="padding:22px 24px;margin-top:18px">
+  <h3 style="margin-bottom:12px">Latest connections</h3>
+  <table class="diag">
+    <thead><tr><th scope="col">When</th><th scope="col">Service</th><th scope="col">Sent</th><th scope="col">Result</th></tr></thead>
+    <tbody>
+    {% for e in recent %}<tr><td style="white-space:nowrap">{{ e.at|ago }}</td><td>{{ e.what }} <small style="color:var(--muted)">{{ e.host }}</small></td>
+      <td style="white-space:nowrap">{{ '{:,}'.format(e.bytes) }} bytes</td>
+      <td><span class="chip {{ 'pos' if e.ok else 'neg' }}">{{ 'OK' if e.ok else 'Failed' }}</span> <small style="color:var(--muted)">{{ e.status }}</small></td></tr>{% endfor %}
+    </tbody>
+  </table>
+  <p style="color:var(--muted);font-size:13px;margin:14px 0 0">Showing the newest {{ recent|length }} of {{ total }}. The newest {{ '{:,}'.format(keep) }} are kept in <code>egress.jsonl</code> in the data folder.</p>
+</div>
+{% endif %}
+
+<style>
+.diag{width:100%;border-collapse:collapse;font-size:14px}
+.diag th,.diag td{text-align:left;padding:9px 10px;border-top:1px solid var(--line);vertical-align:top}
+.diag thead th{border-top:0;color:var(--muted);font-weight:500}
+.diag th[scope=row]{font-weight:600;width:28%}
+</style>
+{% endblock %}

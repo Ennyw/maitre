@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **What left this PC.** Settings > What left this PC lists every connection Maitre makes to another computer:
+  which service, what kind of data goes there, how often and whether it worked. Only the address, size and result
+  are recorded, never the content, path or query string. The newest 2,000 are kept in `egress.jsonl`.
+
 - Licence: Maitre is now free and open-source under the GNU AGPL-3.0 (AGPL-3.0-only), with a paid commercial
   licence for anyone who wants to keep their changes private. Agencies may run it for clients. Earlier releases keep
   their licence: MIT up to v0.2.7, PolyForm Internal Use 1.0.0 for v0.2.8 to v0.2.13. The in-app terms change
