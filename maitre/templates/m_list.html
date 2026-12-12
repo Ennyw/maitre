@@ -1,0 +1,18 @@
+{% extends "m_base.html" %}
+{% block header %}<h1>Needs you{% if reviews %} ({{ reviews|length }}){% endif %}</h1><a href="/m/">Refresh</a>{% endblock %}
+{% block content %}
+{% if msg %}<div class="toast" role="status">{{ msg }}</div>{% endif %}
+<div class="stat"><div><b>{{ reviews|length }}</b>waiting</div><div><b>{{ scheduled }}</b>replying soon</div><div><b>{{ done }}</b>done</div></div>
+{% for r in reviews %}
+<a class="card" href="/m/r/{{ r.id }}">
+  <div class="meta"><span class="stars" aria-label="{{ r.rating }} stars">{{ '★' * (r.rating or 0) }}</span><span class="who">{{ r.reviewer or 'Anonymous' }}</span><span>{{ r.created_at|ago }}</span></div>
+  <p class="txt">{{ r.text or '(no text, rating only)' }}</p>
+  {% if r.status == 'error' %}<div class="why err">Couldn't post. Open to try again.</div>
+  {% elif r.reasons %}<div class="why">{{ r.reasons[0] }}</div>{% endif %}
+</a>
+{% else %}
+<div class="empty"><p style="font-size:20px;margin:0 0 6px">All caught up</p><p>Nothing needs a person right now.{% if last %} Last checked {{ last|ago }}.{% endif %}</p></div>
+{% endfor %}
+{% if not can_post %}<p class="muted">Google posting isn't connected, so approved replies are copied for you to paste into Google.</p>{% endif %}
+{% if device %}<form method="post" action="/m/unpair"><button class="btn" type="submit">Unpair this phone</button></form>{% endif %}
+{% endblock %}
