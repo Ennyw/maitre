@@ -7,6 +7,13 @@
   back in the draft. Earlier guests' names in style examples are hidden too. On by default; Settings > AI turns it
   off. A model on your own PC (Ollama) sees the review as it is.
 
+- Windows: each release now also ships `Maitre-Portable.zip` (the app with no installer) and `SHA256SUMS.txt`.
+  Release CI installs, starts and uninstalls the installer, and starts the portable copy, on a clean Windows
+  machine before anything is published. `Maitre.exe --self-test` runs those checks. The portable copy tells
+  you about updates but never installs one. `start.bat` explains when Python is missing or downloads are blocked,
+  and repairs a half-finished setup on the next run. README covers work PCs that block unsigned apps, and
+  docs/code-signing.md compares the signing options.
+
 - Phone: pair a phone in Settings > Phone (QR code, one-time code) and approve, edit or skip replies from it.
   It installs to the home screen as a web app. The phone reaches the PC over an https address you control
   (Tailscale Serve is the simple route). Paired phones see only the phone pages, and each can be removed.
