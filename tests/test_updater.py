@@ -1,5 +1,5 @@
 """The self-updater must never install anything unverified, early, or while someone is using the window."""
-import hashlib, os, sys, tempfile, unittest
+import hashlib, os, sys, unittest
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
@@ -11,8 +11,8 @@ DATA = b"pretend installer bytes"
 SHA = hashlib.sha256(DATA).hexdigest()
 
 
-def release(version="9.9.9", age_hours=48, sha=SHA, size=len(DATA)):
-    return dict(version=version, url="https://example.invalid/Maitre-Setup.exe", size=size, sha256=sha,
+def release(version="9.9.9", age_hours=48, sha=SHA, size=None):
+    return dict(version=version, url="https://example.invalid/Maitre-Setup.exe", size=len(DATA) if size is None else size, sha256=sha,
                 published=datetime.now(timezone.utc) - timedelta(hours=age_hours))
 
 

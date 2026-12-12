@@ -66,7 +66,7 @@ def _icon_image():
 
 def _badge(n):
     """The tray icon with a red count in the corner when reviews need a person."""
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import ImageDraw, ImageFont
     img = _icon_image().resize((64, 64))
     if n <= 0:
         return img

@@ -1,6 +1,7 @@
 import json
 import sqlite3
 import threading
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 SCHEMA = """
@@ -51,10 +52,17 @@ class DB:
                 if col not in have:             # upgrade an older database in place
                     c.execute(f"ALTER TABLE reviews ADD COLUMN {col} {typ}")
 
+    @contextmanager
     def _c(self):
-        c = sqlite3.connect(self.path, check_same_thread=False)
+        """One connection per call: commits on success, rolls back on error, and always closes
+        (sqlite3's own context manager commits but leaves the connection and file handle open)."""
+        c = sqlite3.connect(self.path, check_same_thread=False, timeout=30)
         c.row_factory = sqlite3.Row
-        return c
+        try:
+            with c:
+                yield c
+        finally:
+            c.close()
 
     def exists(self, source_id):
         with self.lock, self._c() as c:

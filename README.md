@@ -182,11 +182,13 @@ Maitre builds in these limits:
 - **Test mode and approval** still apply on top, so nothing is posted without a person unless you have chosen automatic replies.
 - **Your own account only.** Do not connect another business's account without their written agreement.
 
-## Tests
+## Tests and contributing
 
 ```
 python -m unittest discover -s tests
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for linting, dependencies and releases, and [SECURITY.md](SECURITY.md) to report a vulnerability.
 
 ## Related projects
 

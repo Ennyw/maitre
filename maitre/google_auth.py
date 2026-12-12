@@ -9,7 +9,7 @@ import os
 
 import requests
 
-from .config import ROOT
+from .config import ROOT, write_private
 
 SCOPE = ["https://www.googleapis.com/auth/business.manage"]
 ACCOUNTS = "https://mybusinessaccountmanagement.googleapis.com/v1/accounts"
@@ -49,7 +49,7 @@ def save_client_json(g, text):
     inner = data.get("web") or data.get("installed")
     if not inner or not inner.get("client_id") or not inner.get("client_secret"):
         return "That file has no client ID. Create an OAuth client of type Desktop app and download its JSON."
-    _path(g, "client_secret_file").write_text(json.dumps(data), encoding="utf-8")
+    write_private(_path(g, "client_secret_file"), json.dumps(data))
     return None
 
 
@@ -74,7 +74,7 @@ def finish(g, state, authorization_response):
     os.environ.setdefault("OAUTHLIB_INSECURE_TRANSPORT", "1")
     os.environ["OAUTHLIB_RELAX_TOKEN_SCOPE"] = "1"
     flow.fetch_token(authorization_response=authorization_response)
-    _path(g, "token_file").write_text(flow.credentials.to_json(), encoding="utf-8")
+    write_private(_path(g, "token_file"), flow.credentials.to_json())
     return discover(flow.credentials.token)
 
 

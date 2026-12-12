@@ -24,6 +24,7 @@ class Service:
         self.source = source or make_source(cfg)
         self.gen = generator or make_generator(cfg)
         self.lock = threading.Lock()
+        self.post_lock = threading.Lock()   # one post at a time, so a review is never answered twice
         self.last_poll = None      # what the most recent check of the source found
         self.fail_count = 0        # consecutive failed checks
         self.fail_alerted = False
@@ -333,6 +334,17 @@ class Service:
         return n
 
     def _post(self, r, text, by):
+        """Posts one reply. The background loop and a person pressing Send can reach the same review
+        at once, and a person may Hold a reply while it is due, so the review's status is read again
+        under a lock: an automatic post only goes out if it is still scheduled."""
+        with self.post_lock:
+            cur = self.db.get(r["id"])
+            allowed = ("auto_scheduled",) if by == "auto" else ("needs_human", "error", "auto_scheduled")
+            if not cur or cur["status"] not in allowed:
+                return 0
+            return self._post_locked(cur, text, by)
+
+    def _post_locked(self, r, text, by):
         # Last-line safety check right before anything goes public
         problems = validate_reply(text, self.cfg)
         if problems and by == "auto":
