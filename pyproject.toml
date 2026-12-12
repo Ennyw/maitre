@@ -34,7 +34,7 @@ maitre-app = "maitre.desktop:main"
 version = { attr = "maitre.__version__" }
 
 [tool.setuptools]
-packages = ["maitre"]
+packages = ["maitre", "maitre.web"]
 
 [tool.setuptools.package-data]
 maitre = ["templates/*.html", "defaults/*"]
