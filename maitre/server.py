@@ -175,6 +175,9 @@ def _updater_view():
 
 def create_app(svc: Service):
     app = Flask(__name__)
+    if os.environ.get("MAITRE_BEHIND_PROXY"):     # behind Caddy/nginx: trust its X-Forwarded-Proto/Host (one hop)
+        from werkzeug.middleware.proxy_fix import ProxyFix
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
     app.secret_key = (account.load() or {}).get("secret") or secrets.token_hex(32)
     app.permanent_session_lifetime = timedelta(days=30)
     app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True)
@@ -585,7 +588,7 @@ def create_app(svc: Service):
     def account_login():
         if not account.exists():
             return redirect("/account/create")
-        msg = None
+        msg = request.args.get("msg")
         if request.method == "POST":
             try:
                 ok = account.check(request.form.get("password"))
@@ -599,7 +602,10 @@ def create_app(svc: Service):
 
     @app.post("/account/reset")
     def account_reset():
-        """Forgotten password: remove the account (reviews and settings stay) and start a new one."""
+        """Forgotten password: remove the account (reviews and settings stay) and start a new one.
+        Only on this computer: on a server anyone who reached the sign-in page could take the account over."""
+        if allowed_hosts is None or allowed_hosts - {"127.0.0.1", "localhost", "::1"}:
+            return redirect("/account/login?" + urlencode({"msg": "Reset is switched off on a server. Ask whoever runs it to delete account.json in the data folder."}))
         if request.form.get("confirm", "").strip().upper() == "RESET":
             try:
                 account.path().unlink()

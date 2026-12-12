@@ -57,9 +57,19 @@ def connected(g):
     return _path(g, "token_file").exists()
 
 
+def _allow_http_if_local(redirect_uri):
+    """Google allows a plain-http redirect only to this computer. Anywhere else the sign-in must use
+    https, so the library's safety check stays on (put Maitre behind HTTPS, see the README)."""
+    from urllib.parse import urlparse
+    if urlparse(redirect_uri).hostname in ("127.0.0.1", "localhost", "::1"):
+        os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
+    else:
+        os.environ.pop("OAUTHLIB_INSECURE_TRANSPORT", None)
+
+
 def start(g, redirect_uri):
     from google_auth_oauthlib.flow import Flow
-    os.environ.setdefault("OAUTHLIB_INSECURE_TRANSPORT", "1")     # http://127.0.0.1 is fine locally
+    _allow_http_if_local(redirect_uri)
     flow = Flow.from_client_config(client_config(g), scopes=SCOPE, redirect_uri=redirect_uri)
     url, state = flow.authorization_url(access_type="offline", prompt="consent", include_granted_scopes="true")
     _pending[state] = flow
@@ -71,7 +81,7 @@ def finish(g, state, authorization_response):
     flow = _pending.pop(state, None)
     if flow is None:
         raise RuntimeError("That sign-in expired. Please try again.")
-    os.environ.setdefault("OAUTHLIB_INSECURE_TRANSPORT", "1")
+    _allow_http_if_local(flow.redirect_uri)
     os.environ["OAUTHLIB_RELAX_TOKEN_SCOPE"] = "1"
     flow.fetch_token(authorization_response=authorization_response)
     write_private(_path(g, "token_file"), flow.credentials.to_json())
