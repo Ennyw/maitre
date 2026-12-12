@@ -140,4 +140,5 @@ def ai_health(cfg):
 
 def _updater_view():
     from .. import updater
-    return dict(version=updater.__version__, status=updater.STATE["status"], packaged=updater.is_packaged())
+    return dict(version=updater.__version__, status=updater.STATE["status"], packaged=updater.can_self_update(), store=updater.is_store(),
+                portable=updater.is_portable())

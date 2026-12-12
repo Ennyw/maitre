@@ -117,11 +117,13 @@ def register(app, svc, h):
     def settings_check_update():
         from .. import updater
         save_form()
+        if updater.is_store():
+            return settings_page("This copy came from the Microsoft Store, which installs updates.", anchor="updates")
         rel = updater.check()
         if updater.STATE["error"]:
             return settings_page("Couldn't check for updates. Is the internet connection working?", anchor="updates")
         if rel:
             return settings_page(f"Version {rel['version']} is available. " + (
-                "It installs by itself shortly." if updater.is_packaged() and svc.cfg.get("updates", {}).get("auto", True)
+                "It installs by itself shortly." if updater.can_self_update() and svc.cfg.get("updates", {}).get("auto", True)
                 else "Download it from the releases page."), anchor="updates")
         return settings_page("Maitre is up to date.", anchor="updates")

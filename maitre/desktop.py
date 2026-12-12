@@ -220,16 +220,18 @@ def main():
             waiting = "when you close the window" in updater.STATE["status"]
             time.sleep(600 if waiting else 6 * 3600)
 
+    store = updater.is_store()
     tray = pystray.Icon(NAME, _icon_image(), NAME, menu=pystray.Menu(
         pystray.MenuItem("Open Maitre", show, default=True),
         pystray.MenuItem("Check reviews now", check_now),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem(status, None, enabled=False),
-        pystray.MenuItem("Start with Windows", toggle_autostart, checked=lambda item: autostart_enabled()),
+        pystray.MenuItem("Start with Windows", toggle_autostart, checked=lambda item: autostart_enabled(),
+                         visible=not store),      # the Store copy starts at login through its package instead
         pystray.Menu.SEPARATOR,
         pystray.MenuItem(lambda item: f"Version {updater.__version__}: {updater.STATE['status'] or 'not checked yet'}",
                          None, enabled=False),
-        pystray.MenuItem("Check for updates now", check_updates),
+        pystray.MenuItem("Check for updates now", check_updates, visible=not store),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Quit Maitre", quit_app),
     ))
@@ -256,7 +258,7 @@ def main():
         show()
     def start_threads(icon):
         threading.Thread(target=watch, args=(icon,), daemon=True).start()
-        if updater.is_packaged():
+        if updater.is_packaged() and not store:
             threading.Thread(target=update_loop, args=(icon,), daemon=True).start()
     tray.run(setup=start_threads)   # blocks until Quit
     os._exit(0)

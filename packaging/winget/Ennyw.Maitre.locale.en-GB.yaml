@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: Ennyw.Maitre
+PackageVersion: "@VERSION@"
+PackageLocale: en-GB
+Publisher: Ennyw
+PublisherUrl: https://github.com/Ennyw
+PublisherSupportUrl: https://github.com/Ennyw/maitre/issues
+PackageName: Maitre
+PackageUrl: https://github.com/Ennyw/maitre
+License: AGPL-3.0-only
+LicenseUrl: https://github.com/Ennyw/maitre/blob/main/LICENSE
+ShortDescription: An AI reply desk for Google reviews that runs on your own PC.
+Description: Maitre drafts replies to Google reviews in your venue's voice, sends anything sensitive to a person, and keeps reviews and keys on your own computer.
+Tags:
+  - reviews
+  - google-business-profile
+  - restaurant
+  - ai
+ReleaseNotesUrl: https://github.com/Ennyw/maitre/releases/tag/v@VERSION@
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

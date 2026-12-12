@@ -91,6 +91,18 @@ class T(unittest.TestCase):
         self.assertFalse(downloaded or applied)
         self.assertIn("Maitre-Portable.zip", msg)
 
+    def test_only_the_installed_app_updates_itself(self):
+        self.assertFalse(updater.is_store())              # not inside an MSIX package here
+        with mock.patch.object(updater, "is_packaged", return_value=True):
+            self.assertTrue(updater.can_self_update())
+            with mock.patch.object(updater, "is_store", return_value=True):
+                self.assertFalse(updater.can_self_update())
+                msg, downloaded, applied = self.run_once()
+                self.assertFalse(downloaded or applied)
+                self.assertIn("Microsoft Store", msg)
+            with mock.patch.object(updater, "is_portable", return_value=True):
+                self.assertFalse(updater.can_self_update())
+
     def test_never_interrupts_an_open_window(self):
         msg, downloaded, applied = self.run_once(window_open=True)
         self.assertFalse(applied)

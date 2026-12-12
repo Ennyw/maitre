@@ -220,6 +220,8 @@
     {% if upd.packaged %}
     <label><span><input type=checkbox name=u_auto value="1" {{ 'checked' if cfg.updates.auto }}> Install updates automatically</span>
       <small>New versions are downloaded, checked, and installed while the window is closed. Each one waits a day after release first, so a faulty one can be pulled. Your settings and reviews are never touched.</small></label>
+    {% elif upd.store %}<p class="sub" style="margin:0">This copy came from the Microsoft Store, which keeps it up to date.</p>
+    {% elif upd.portable %}<p class="sub" style="margin:0">This is the portable copy, so it doesn't update itself. When a new version is out, download <code>Maitre-Portable.zip</code> from the latest release and replace the folder. Your data stays put.</p>
     {% else %}<p class="sub" style="margin:0">This copy is not the Windows app, so it doesn't update itself. Update with <code>pipx upgrade maitre</code> or download the latest release.</p>{% endif %}
     <div class="acts" style="margin-top:0"><button class="btn" formaction="/settings/check-update" data-busy="Checking…">Check for updates now</button></div>
   </div>

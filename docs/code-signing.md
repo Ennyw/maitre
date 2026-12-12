@@ -26,7 +26,23 @@ and [SmartScreen reputation](https://learn.microsoft.com/windows/apps/package-an
 the [Artifact Signing pricing page](https://azure.microsoft.com/en-gb/pricing/details/artifact-signing/), and the
 [SignPath Foundation terms](https://signpath.org/terms).
 
-## Recommendation
+## The free route we're taking
+
+Paying for a certificate isn't planned. The free options are:
+
+1. **Microsoft Store.** Free for individuals, and Microsoft signs the package. Every release builds a
+   Store-ready MSIX. See [store-and-winget.md](store-and-winget.md) for the steps.
+2. **winget.** Free, with no signing. Installs through winget don't carry the downloaded-file mark that sets
+   off SmartScreen. Releases submit themselves once a token is added (same document).
+3. **SignPath Foundation.** This doesn't fit Maitre today. Its terms exclude projects that pair an open source
+   licence with a commercial licence, and Maitre is AGPL plus a commercial licence for agencies. If the
+   commercial licence were dropped, Maitre would qualify, and signing could be added to `release.yml` in
+   one step.
+
+None of these help with an IT team that blocks every unsigned program. A Store install is the most likely to
+be allowed there.
+
+## Recommendation if you ever pay
 
 - **If a UK company publishes Maitre:** Azure Artifact Signing. It costs least, needs no hardware, and
   plugs into the existing release workflow.

@@ -32,6 +32,18 @@ def is_packaged():
     return bool(getattr(sys, "frozen", False)) or bool(os.environ.get("MAITRE_FORCE_UPDATE_CHECK"))
 
 
+def is_store():
+    """True inside the Microsoft Store (MSIX) package. The Store installs updates there, not Maitre."""
+    if os.name != "nt":
+        return False
+    try:
+        import ctypes
+        n = ctypes.c_uint32(0)
+        return ctypes.windll.kernel32.GetCurrentPackageFullName(ctypes.byref(n), None) != 15700   # 15700: no package
+    except (AttributeError, OSError):
+        return False
+
+
 def is_portable():
     """The portable zip ships a portable.txt beside Maitre.exe. That copy updates by hand, never by installer."""
     return bool(getattr(sys, "frozen", False)) and (Path(sys.executable).parent / "portable.txt").exists()
@@ -83,16 +95,21 @@ def check():
     return None
 
 
+def can_self_update():
+    """The installed Windows app updates itself. The portable copy and the Store copy don't."""
+    return is_packaged() and not is_store() and not is_portable()
+
+
 def available():
     """The newer release found by the last check, if this copy can install it itself."""
-    return STATE.get("release") if is_packaged() else None
+    return STATE.get("release") if can_self_update() else None
 
 
 def check_soon(max_age_minutes=60):
     """Looks again in the background if the last check is old, so the sidebar notices a new release soon."""
     import threading
     last = STATE["checked_at"]
-    if not is_packaged() or (last and datetime.now(timezone.utc) - last < timedelta(minutes=max_age_minutes)):
+    if not is_packaged() or is_store() or (last and datetime.now(timezone.utc) - last < timedelta(minutes=max_age_minutes)):
         return
     STATE["checked_at"] = datetime.now(timezone.utc)
     threading.Thread(target=check, daemon=True).start()
@@ -154,6 +171,9 @@ def run_once(cfg, window_open):
     """One full cycle: check, and if allowed, download and install. Returns a short status string."""
     rel = check()
     if not rel:
+        return STATE["status"]
+    if is_store():
+        STATE["status"] = "Updates come from the Microsoft Store"
         return STATE["status"]
     if is_portable():
         STATE["status"] = (f"Version {rel['version']} is available. This is the portable copy: download "
