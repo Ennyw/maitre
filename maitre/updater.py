@@ -32,6 +32,11 @@ def is_packaged():
     return bool(getattr(sys, "frozen", False)) or bool(os.environ.get("MAITRE_FORCE_UPDATE_CHECK"))
 
 
+def is_portable():
+    """The portable zip ships a portable.txt beside Maitre.exe. That copy updates by hand, never by installer."""
+    return bool(getattr(sys, "frozen", False)) and (Path(sys.executable).parent / "portable.txt").exists()
+
+
 def version_tuple(v):
     return tuple(int(x) for x in re.findall(r"\d+", str(v).split("-")[0])[:3])
 
@@ -149,6 +154,10 @@ def run_once(cfg, window_open):
     """One full cycle: check, and if allowed, download and install. Returns a short status string."""
     rel = check()
     if not rel:
+        return STATE["status"]
+    if is_portable():
+        STATE["status"] = (f"Version {rel['version']} is available. This is the portable copy: download "
+                           "Maitre-Portable.zip from the latest release and replace this folder (your data stays put)")
         return STATE["status"]
     s = settings(cfg)
     if not s["auto"]:
