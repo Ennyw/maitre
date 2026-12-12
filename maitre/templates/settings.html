@@ -83,6 +83,10 @@
   <datalist id="claude-models">{% for m in claude_models %}<option value="{{ m }}">{% endfor %}</datalist>
   <div class="acts" style="margin-top:0"><button class="btn" formaction="/settings/test-ai" data-busy="Testing…">{{ ic('spark') }}<span>Save and test the AI</span></button></div>
   {% if test_result %}<div class="help" style="margin-top:0">{{ test_result }}</div>{% endif %}
+  <input type=hidden name=ai_redact_shown value=1>
+  <label class="chk" style="margin:4px 0 6px"><input type=checkbox name=ai_redact value=1 {{ 'checked' if cfg.ai.redact is not sameas false }}>Hide names, email addresses and phone numbers from the AI (recommended)</label>
+  <p class="sub" style="margin:0 0 10px">The AI sees placeholders such as [GUEST] instead, and Maitre puts the real words back in the draft. Not needed for a model on this PC.</p>
+  <label>Staff names to hide too<small>One per line. The AI sees [STAFF_1] and so on.</small><textarea name=ai_hide_names rows=3 placeholder="Priya&#10;Tom Reed">{{ (cfg.ai.hide_names or [])|join('\n') }}</textarea></label>
   <details style="margin-top:4px"><summary style="cursor:pointer;color:var(--muted);font-size:13px">Advanced AI options</summary>
     <div class="grid2" style="margin-top:12px">
       <label>Server address<small>Only for "other" servers. Leave blank to use the preset.</small><input name=ai_base_url value="{{ cfg.ai.base_url }}" placeholder="http://localhost:11434/v1"></label>

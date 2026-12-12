@@ -6,6 +6,7 @@ import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from . import redact
 from .db import DB, now
 from .generator import friendly_error, make_generator
 from .notify import notify_human, send_alert, channels, dashboard_url
@@ -51,9 +52,17 @@ class Service:
 
     def _generate(self, rv):
         recent = self.db.recent_replies()
-        if "examples" in inspect.signature(self.gen.generate).parameters:
-            return self.gen.generate(rv, recent, self._examples())
-        return self.gen.generate(rv, recent)
+        takes_examples = "examples" in inspect.signature(self.gen.generate).parameters
+        ex = self._examples() if takes_examples else None
+        red = None
+        if redact.enabled(self.cfg):            # an AI on the internet: names and contacts stay on this PC
+            known = {p for n in self.db.reviewer_names() for p in redact._name_parts(n)[:1]}
+            red = redact.Redactor(self.cfg["ai"].get("hide_names") or [], known)
+            rv, recent, ex = red.review(rv), [red.scrub(x) for x in recent], red.examples(ex)
+        analysis, reply = self.gen.generate(rv, recent, ex) if takes_examples else self.gen.generate(rv, recent)
+        if red:
+            analysis, reply = red.restore_obj(analysis), red.restore(reply)
+        return analysis, reply
 
     def add_past_replies(self, text):
         """Replies the team wrote themselves, pasted in (blank line between each)."""

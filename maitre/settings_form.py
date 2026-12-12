@@ -35,6 +35,9 @@ def apply_form(cfg, f):
     ai["base_url"] = f.get("ai_base_url", "").strip()
     ai["api_key_env"] = f.get("ai_key_env", "").strip()
     ai["trust_for_auto"] = f.get("ai_trust") == "1"
+    if "ai_redact_shown" in f:                  # only the AI section of Settings carries these
+        ai["redact"] = f.get("ai_redact") == "1"
+        ai["hide_names"] = _lines(f.get("ai_hide_names"))[:50]
     # Switching provider: don't carry another provider's model name over.
     if ai["provider"] != old:
         is_claude_name = ai["model"].startswith("claude")
