@@ -391,6 +391,8 @@ def create_app(svc: Service):
 
     @app.post("/poll")
     def poll():
+        if svc.lock.locked():
+            return go("A check is already running. Its results will appear here shortly.")
         try:
             svc.poll()
             svc.post_due()

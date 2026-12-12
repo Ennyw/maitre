@@ -144,8 +144,7 @@ def import_rows(svc, reviews):
         if n["new"] >= cap:
             n["waiting"] += 1                              # next import picks these up
             continue
-        with svc.lock:
-            svc._process(base)
+        svc._process(base)                                 # no lock: a check of Google can run alongside
         n["new"] += 1
     return n
 

@@ -107,6 +107,9 @@ PRESETS = {  # provider -> (base_url, default model, API-key environment variabl
     "gemini": ("https://generativelanguage.googleapis.com/v1beta/openai", "gemini-flash-lite-latest", "GEMINI_API_KEY"),  # alias: stays current
     "openai_compatible": ("", "", ""),
 }
+# (connect, read) seconds. Generous enough for a small model on a slow PC, short enough that a page
+# never hangs for long. Four attempts at most, so the worst case stays around eight minutes.
+TIMEOUT = (10, 120)
 CLAUDE_MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"]
 
 
@@ -151,7 +154,8 @@ REFUSED = ({"sentiment": "mixed", "risk": "high", "risk_reasons": ["Model declin
 class ClaudeGenerator:
     def __init__(self, cfg):
         import anthropic
-        self.client = anthropic.Anthropic()  # ANTHROPIC_API_KEY, or `ant auth login` credentials
+        # ANTHROPIC_API_KEY, or `ant auth login` credentials. The SDK retries 429/5xx itself.
+        self.client = anthropic.Anthropic(timeout=90.0, max_retries=2)
         self.cfg = cfg
 
     def generate(self, review, recent_replies, examples=None):
@@ -191,9 +195,9 @@ class OpenAICompatGenerator:
         body = {"model": model, "temperature": 0.7, "response_format": {"type": "json_object"},
                 "messages": [{"role": "system", "content": build_system(self.cfg)},
                              {"role": "user", "content": build_user(review, recent_replies, examples)}]}
-        last, waits = None, [3, 8, 20]          # seconds to wait after a busy or overloaded server
-        for _ in range(6):
-            r = requests.post(base.rstrip("/") + "/chat/completions", json=body, headers=headers, timeout=300)
+        last, waits = None, [3, 10]             # seconds to wait after a busy or overloaded server
+        for _ in range(4):                      # bounded: a person may be waiting on this draft
+            r = requests.post(base.rstrip("/") + "/chat/completions", json=body, headers=headers, timeout=TIMEOUT)
             if r.status_code == 400 and "response_format" in body:
                 body.pop("response_format")  # this server doesn't support JSON mode; rely on the prompt
                 continue

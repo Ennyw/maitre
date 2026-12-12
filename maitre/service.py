@@ -1,5 +1,6 @@
 import inspect
 import random
+import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -23,7 +24,7 @@ class Service:
         self.db = DB(db_path)
         self.source = source or make_source(cfg)
         self.gen = generator or make_generator(cfg)
-        self.lock = threading.Lock()
+        self.lock = threading.Lock()        # one check of Google (or history load) at a time
         self.post_lock = threading.Lock()   # one post at a time, so a review is never answered twice
         self.last_poll = None      # what the most recent check of the source found
         self.fail_count = 0        # consecutive failed checks
@@ -107,8 +108,7 @@ class Service:
         rv = dict(source_id="manual-" + uuid.uuid4().hex[:10], reviewer=reviewer.strip(),
                   rating=int(rating), text=(text or "").strip(),
                   created_at=created_at or datetime.now(timezone.utc).isoformat(timespec="seconds"))
-        with self.lock:
-            return self._process(rv)
+        return self._process(rv)        # unique id, so it needn't wait for a running check of Google
 
     def poll(self):
         """Fetch unreplied reviews and draft + triage the new ones, newest first.
@@ -266,6 +266,17 @@ class Service:
         return int(any(_kw(k).search(low) for k in words))
 
     def _process(self, rv):
+        """Drafts and triages one new review. If the same review was stored meanwhile (a check of
+        Google and an import overlapping), the stored one wins and nothing is drafted twice."""
+        existing = self.db.by_source(rv["source_id"])
+        if existing:
+            return existing["id"]
+        try:
+            return self._process_new(rv)
+        except sqlite3.IntegrityError:
+            return self.db.by_source(rv["source_id"])["id"]
+
+    def _process_new(self, rv):
         rv = {**rv, "created_at": norm_ts(rv.get("created_at"), datetime.now(timezone.utc))}
         pol = self.cfg["policy"]
         urgent = self._urgent(rv)
