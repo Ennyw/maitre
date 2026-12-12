@@ -216,6 +216,7 @@
   <div class="form">
     <input type=hidden name=u_form value="1">
     <p class="sub" style="margin:0">Maitre {{ upd.version }}{% if upd.status %}. {{ upd.status }}{% endif %}.</p>
+    <p class="sub" style="margin:4px 0 0">Free software under the AGPL-3.0. <a href="https://github.com/Ennyw/maitre" target="_blank" rel="noopener">Source code</a></p>
     {% if upd.packaged %}
     <label><span><input type=checkbox name=u_auto value="1" {{ 'checked' if cfg.updates.auto }}> Install updates automatically</span>
       <small>New versions are downloaded, checked, and installed while the window is closed. Each one waits a day after release first, so a faulty one can be pulled. Your settings and reviews are never touched.</small></label>

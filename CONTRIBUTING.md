@@ -10,6 +10,12 @@ python -m venv .venv
 Running from a clone keeps all data (settings, keys, reviews) in the project folder, which is git-ignored.
 Set `MAITRE_HOME` to use a scratch folder instead.
 
+## Licence of contributions
+
+Maitre is AGPL-3.0 and is also offered under a paid commercial licence. By opening a pull request you agree
+that your contribution is licensed under the AGPL-3.0 and that the maintainer may also license it under
+other terms, including the commercial licence. If you can't agree to that, say so in the pull request.
+
 ## Before you open a pull request
 
 ```

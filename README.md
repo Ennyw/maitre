@@ -12,7 +12,7 @@ Runs on your own Windows PC. No subscription and no account with us. Maitre has 
 
 [![tests](https://github.com/Ennyw/maitre/actions/workflows/ci.yml/badge.svg)](https://github.com/Ennyw/maitre/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-black)
-![license](https://img.shields.io/badge/license-PolyForm%20Internal%20Use-black)
+![license](https://img.shields.io/badge/license-AGPL--3.0-black)
 
 <img src="docs/img/dashboard.png" alt="The Maitre inbox: reviews in a list on the left, the selected review with its guest history and a drafted reply on the right" width="900">
 
@@ -203,11 +203,12 @@ Approve from your phone (Telegram or email links), a browser helper for one-clic
 
 ## Licence
 
-Maitre is **source-available, free to use** under the [PolyForm Internal Use License 1.0.0](LICENSE).
+Maitre is **free and open-source software** under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only), from v0.2.14 onwards.
 
-- You can use it, and change it for your own use, for the internal operations of your own business.
-- You cannot give it to others, resell it, or run it as a service for other businesses.
-- It is not an "open source" licence in the strict sense, because it limits who it is for.
-- Versions released before this change (up to v0.2.7) were published under the MIT licence, and keep those terms.
+- Anyone can use it, change it and share it, including agencies and freelancers running it for client businesses.
+- If you share a changed version, or let other people use a changed version over a network (for example as a hosted service), you must make your changed source code available to them under the same licence.
+- Running it unchanged, or changing it only for yourself, needs nothing extra.
 
-Want to use it some other way, for example for several client businesses? Open an issue and ask.
+**Commercial licence.** If you want to build Maitre into a product or offer it as a service without publishing your changes, a paid commercial licence is available. [Open an issue](https://github.com/Ennyw/maitre/issues/new?title=Commercial%20licence) to ask.
+
+Earlier releases keep the licence they were published under: up to v0.2.7 under the MIT licence, and v0.2.8 to v0.2.13 under the PolyForm Internal Use License 1.0.0.
