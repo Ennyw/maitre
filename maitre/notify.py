@@ -58,11 +58,16 @@ def send_alert(cfg, subject, body):
 
 
 def notify_human(cfg, review, reasons, urgent=False, reminder=False):
-    stars = f"{review['rating']} stars" if review.get("rating") else "Rating only"
-    who = review.get("reviewer") or "a guest"
+    """Tells the team a review needs a person. With alert_detail "summary" the reviewer's name and
+    words stay on this computer: the alert carries only the stars, why it was flagged and the link."""
+    r = review.get("rating")
+    stars = f"{r} star{'' if r == 1 else 's'}" if r else "Rating only"
+    full = cfg.get("notify", {}).get("alert_detail", "full") != "summary"
+    who = (review.get("reviewer") or "a guest") if full else "a guest"
     lead = "URGENT, still waiting: " if reminder else ("URGENT: " if urgent else "")
     subject = f"{lead}Review needs a person: {stars} from {who}"
-    body = (f"{stars} review from {who}:\n\n{review.get('text') or '(no text)'}\n\n"
+    words = (review.get("text") or "(no text)") if full else "(Open Maitre to read it. Review text is not sent in alerts.)"
+    body = (f"{stars} review from {who}:\n\n{words}\n\n"
             "Why it was flagged:\n- " + "\n- ".join(reasons or ["Needs a person"]) +
             f"\n\nOpen Maitre: {dashboard_url(cfg)}")
     return send_alert(cfg, subject, body)
