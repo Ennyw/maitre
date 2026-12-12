@@ -13,7 +13,7 @@ from flask import Flask, Response, redirect, render_template, request, session, 
 
 from . import config as cfgmod
 from . import google_auth as gauth
-from . import __version__, account, backup, importer, logs
+from . import __version__, account, backup, egress, importer, logs
 from .logs import log
 from .terms import TERMS_VERSION
 from .generator import friendly_error
@@ -237,6 +237,7 @@ def start(background=False):
         os.environ["MAITRE_NO_BROWSER"] = "1"
     logs.setup(cfgmod.ROOT, console=not windowless)
     svc = Service(cfg, db_path=str(cfgmod.ROOT / "reviews.db"))
+    egress.install(cfgmod.ROOT, lambda: svc.cfg)         # Settings > What left this PC
     (cfgmod.ROOT / "inbox").mkdir(exist_ok=True)
 
     def loop():
