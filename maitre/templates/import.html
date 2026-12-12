@@ -17,7 +17,7 @@
     <div class="acts" style="margin-top:0"><button class="btn pri" data-busy="Writing a reply…">{{ ic('spark') }}<span>Draft a reply</span></button></div>
   </form>
 
-  <aside class="card" style="padding:22px 24px">
+  <aside class="card" style="padding:22px 24px" aria-label="Where to find reviews">
     <h3 style="margin-bottom:10px">Where do I find reviews?</h3>
     <ol style="margin:0;padding-left:20px;color:var(--muted);display:grid;gap:8px">
       <li>Open <b style="color:var(--ink)">business.google.com</b> and choose your business.</li>
@@ -32,7 +32,7 @@
   <h3>Import a file from another tool</h3>
   <p class="sub">Works with a CSV export from another review tool. Reviews already answered there are filed as done, and the rest get a drafted reply.</p>
   <form method=post action="/import/file" enctype="multipart/form-data" class="form">
-    <input type=file name=file accept=".csv,text/csv" required>
+    <label>CSV file<input type=file name=file accept=".csv,text/csv" required></label>
     <div class="acts" style="margin-top:0"><button class="btn pri" data-busy="Importing…"><span>Import file</span></button></div>
   </form>
   <p class="sub" style="margin:14px 0 0"><b style="color:var(--ink)">Hands-off:</b> any CSV saved into <code>{{ inbox }}</code> is imported automatically within a minute. Set the other tool to email a scheduled export and save the attachment there.</p>

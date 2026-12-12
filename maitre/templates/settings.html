@@ -199,6 +199,8 @@
       <label>Mail password (saved privately)<input name=n_pass type=password autocomplete=off placeholder="{{ 'saved' if pass_saved else 'paste once' }}"></label>
       <label>Remind about urgent reviews after (minutes)<input type=number min=5 name=n_remind value="{{ cfg.notify.urgent_reminder_minutes }}"></label>
     </div>
+    <label style="margin-top:12px"><span><input type=checkbox name=n_detail value="1" {{ 'checked' if cfg.notify.alert_detail != 'summary' }}> Include the reviewer's name and words in alerts</span>
+      <small>Handy for deciding from your phone. Untick to keep reviews on this computer: alerts then say only the stars and why the review was flagged, and you open Maitre to read it.</small></label>
     <label style="margin-top:12px">Dead-man's switch address<small>Optional. Paste a ping address from a free service such as healthchecks.io: it emails you if Maitre stops checking in, even if the PC is off.</small><input name=n_beat value="{{ cfg.notify.heartbeat_url }}" placeholder="https://hc-ping.com/..."></label>
     </details>
     <div class="acts" style="margin-top:0"><button class="btn" formaction="/settings/test-alert" data-busy="Sending…">Save and send a test alert</button>

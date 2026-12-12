@@ -14,16 +14,16 @@
   .err-line{color:var(--warn);font-weight:650;display:flex;gap:6px;align-items:center}
 </style>
 <div class="wiz">
-  <div class="wiz-top">
+  <div class="wiz-top" role="banner">
     <div class="mark" aria-hidden="true">M</div><strong>{{ product }}</strong>
     <form method=post action="/welcome/skip" style="margin-left:auto"><button class="btn quiet">Skip setup</button></form>
   </div>
-  <div class="wiz-main"><div class="card wiz-card">
+  <div class="wiz-main" role="main"><div class="card wiz-card">
     <div class="steps" role="img" aria-label="Step {{ step }} of {{ steps }}">{% for i in range(1, steps + 1) %}<i class="{{ 'on' if i <= step }}"></i>{% endfor %}</div>
     {% if msg %}<div class="help" style="margin:0 0 18px" role="status">{{ msg }}</div>{% endif %}
 
     {% if step == 1 %}
-    <h2>Welcome to {{ product }}</h2>
+    <h1>Welcome to {{ product }}</h1>
     <p class="lead">Your Google reviews, answered in your own voice. You will need an AI key of your own.</p>
     <ol class="how">
       <li><span class="n">1</span><div><b>Connect your reviews</b><span>With a Google Business key, or by importing a file. This step is a little technical.</span></div></li>
@@ -33,7 +33,7 @@
     <div class="nav2"><a class="btn pri sp" href="/welcome/2">Get started</a></div>
 
     {% elif step == 2 %}
-    <h2>Tell us about your business</h2>
+    <h1>Tell us about your business</h1>
     <p class="lead">Replies are written as your team, so a few details go a long way.</p>
     <form method=post action="/welcome/2" class="form">
       <div class="grid2">
@@ -57,7 +57,7 @@
     </form>
 
     {% elif step == 3 %}
-    <h2>Choose the AI that writes replies</h2>
+    <h1>Choose the AI that writes replies</h1>
     <p class="lead">You can change this any time in Settings. Maitre has no AI of its own: you use a key from a provider you choose. Some, like Gemini, offer a free key.</p>
     {% set cur = prov if prov in ('claude', 'gemini', 'groq', 'local') else 'later' %}
     <form method=post action="/welcome/3" class="form" id="aiform">
@@ -102,7 +102,7 @@
     </form>
 
     {% elif step == 4 %}
-    <h2>Connect your Google reviews</h2>
+    <h1>Connect your Google reviews</h1>
     <p class="lead">Sign in once and {{ product }} finds your business, collects new reviews and replies for you.</p>
     <form method=post action="/welcome/4" class="form">
       <div class="opts">
@@ -128,7 +128,7 @@
     </form>
 
     {% elif step == 5 %}
-    <h2>What should always get a human look?</h2>
+    <h1>What should always get a human look?</h1>
     <p class="lead">These reviews are never answered without a person deciding first.</p>
     <form method=post action="/welcome/5" class="form">
       <div class="chips" style="gap:8px">
@@ -149,7 +149,7 @@
     </form>
 
     {% else %}
-    <h2>You're all set</h2>
+    <h1>You're all set</h1>
     <p class="lead">{% if g.connected %}New reviews will appear on their own. Anything risky is marked for you.{% else %}Add a review and watch a reply appear. Anything risky will be marked for you.{% endif %}</p>
     <div class="help" style="margin-top:0">
       <ol style="list-style:none;padding:0;display:grid;gap:6px">

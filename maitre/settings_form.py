@@ -86,6 +86,7 @@ def apply_form(cfg, f):
             if fld in f:
                 n[k] = f[fld].strip()
         n["smtp_port"] = _int(f.get("n_port"), n.get("smtp_port", 587), 1, 65535)
+        n["alert_detail"] = "full" if f.get("n_detail") == "1" else "summary"
         n["urgent_reminder_minutes"] = _int(f.get("n_remind"), n.get("urgent_reminder_minutes", 60), 5, 1440)
 
     if f.get("u_form"):
