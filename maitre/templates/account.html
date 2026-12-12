@@ -8,13 +8,13 @@
   .fld input{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:400}
 </style>
 <div class="wiz">
-  <div class="wiz-top"><div class="mark" aria-hidden="true">M</div><strong>{{ product }}</strong>
+  <div class="wiz-top" role="banner"><div class="mark" aria-hidden="true">M</div><strong>{{ product }}</strong>
     {% if mode == 'manage' %}<a class="btn quiet" href="/" style="margin-left:auto">Back</a>{% endif %}</div>
-  <div class="wiz-main"><div class="card wiz-card">
+  <div class="wiz-main" role="main"><div class="card wiz-card">
     {% if msg %}<div class="help" style="margin:0 0 18px" role="alert">{{ msg }}</div>{% endif %}
 
     {% if mode == 'create' %}
-    <h2>Create your account</h2>
+    <h1>Create your account</h1>
     <p class="lead">This account is kept on this computer only. Nothing is sent anywhere, and nobody at Maitre can see it.</p>
     <form method=post>
       <label class="fld">Your name<input name=name value="{{ name or '' }}" maxlength=80 autocomplete=name required></label>
@@ -26,7 +26,7 @@
     </form>
 
     {% elif mode == 'login' %}
-    <h2>Welcome back{{ ', ' + who if who }}</h2>
+    <h1>Welcome back{{ ', ' + who if who }}</h1>
     <p class="lead">Sign in to open {{ product }}.</p>
     <form method=post>
       <label class="fld">Password<input name=password type=password autocomplete=current-password autofocus required></label>
@@ -42,10 +42,10 @@
     </details>
 
     {% else %}
-    <h2>Your account</h2>
+    <h1>Your account</h1>
     <p class="lead">{{ acct.name }}{% if acct.email %} · {{ acct.email }}{% endif %}</p>
     <form method=post action="/account/password">
-      <h3 style="margin:18px 0 0;font-size:16px">Change password</h3>
+      <h2 style="margin:18px 0 0;font-size:16px;letter-spacing:0">Change password</h2>
       <label class="fld">Current password<input name=old type=password autocomplete=current-password required></label>
       <label class="fld">New password <small>At least 8 characters.</small><input name=password type=password minlength=8 autocomplete=new-password required></label>
       <label class="fld">Confirm new password<input name=confirm type=password minlength=8 autocomplete=new-password required></label>
