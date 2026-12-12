@@ -8,7 +8,7 @@ The first run creates config.json from the bundled defaults.
 """
 import json
 import os
-import shutil
+import tempfile
 from pathlib import Path
 
 PKG = Path(__file__).resolve().parent
@@ -42,8 +42,7 @@ def _fill(cfg, defaults):
 def load(path=None):
     p = config_path(path)
     if not p.exists():                       # first run: start from the bundled defaults
-        p.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(DEFAULTS / "config.example.json", p)
+        write_private(p, (DEFAULTS / "config.example.json").read_text(encoding="utf-8"))
     with open(p, encoding="utf-8-sig") as f:      # tolerate the BOM that Notepad adds
         cfg = json.load(f)
     with open(DEFAULTS / "config.example.json", encoding="utf-8-sig") as f:
@@ -51,8 +50,27 @@ def load(path=None):
     return cfg
 
 
-def save(cfg, path=None):
-    p = config_path(path)
+def write_private(path, text):
+    """Writes a file so that a crash or power cut never leaves it half written, readable only by
+    this user (on systems with POSIX permissions). Used for settings, keys, the account and tokens."""
+    p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
-    with open(p, "w", encoding="utf-8") as f:
-        json.dump(cfg, f, indent=2)
+    fd, tmp = tempfile.mkstemp(dir=p.parent, prefix="." + p.name + ".", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        if os.name != "nt":
+            os.chmod(tmp, 0o600)
+        os.replace(tmp, p)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+def save(cfg, path=None):
+    write_private(config_path(path), json.dumps(cfg, indent=2))

@@ -157,6 +157,16 @@ def ai_health(cfg):
 SHOW_HOOK = None   # set by the desktop app: brings its window to the front
 
 
+def _allowed_hosts(cfg):
+    """Host names the dashboard answers to. On this computer only: the loopback names. Listening
+    more widely (behind a password): any name, unless MAITRE_ALLOWED_HOSTS lists them (comma separated)."""
+    extra = {h.strip().lower() for h in os.environ.get("MAITRE_ALLOWED_HOSTS", "").split(",") if h.strip()}
+    bind = (os.environ.get("MAITRE_HOST") or cfg["dashboard"].get("host") or "127.0.0.1").strip("[]").lower()
+    if bind in LOCAL_HOSTS:
+        return {"127.0.0.1", "localhost", "::1"} | extra
+    return extra or None
+
+
 def _updater_view():
     from . import updater
     return dict(version=updater.__version__, status=updater.STATE["status"], packaged=updater.is_packaged())
@@ -166,7 +176,30 @@ def create_app(svc: Service):
     app = Flask(__name__)
     app.secret_key = (account.load() or {}).get("secret") or secrets.token_hex(32)
     app.permanent_session_lifetime = timedelta(days=30)
-    app.config.update(SESSION_COOKIE_SAMESITE="Lax")
+    app.config.update(SESSION_COOKIE_SAMESITE="Lax", SESSION_COOKIE_HTTPONLY=True)
+    allowed_hosts = _allowed_hosts(svc.cfg)
+
+    @app.before_request
+    def request_guard():
+        """Stops other websites open in the same browser from using Maitre.
+
+        Host: a page on attacker.example can point its own name at 127.0.0.1 (DNS rebinding) and
+        then talk to Maitre as if it were the same site. Only the names Maitre is really served on
+        are accepted. Origin: a form on another site can still post to 127.0.0.1 directly, so a
+        change must come from Maitre's own pages. Requests with neither header (the desktop app's
+        own calls, scripts) are not browsers acting for another site, so they are let through."""
+        host = (request.host or "").rsplit(":", 1)[0].strip("[]").lower()
+        if allowed_hosts is not None and host not in allowed_hosts:
+            return Response("Unknown host", 400)
+        if request.method in ("GET", "HEAD", "OPTIONS"):
+            return
+        origin = request.headers.get("Origin")
+        if origin is not None:
+            o = urlparse(origin)
+            if origin == "null" or o.netloc.lower() != (request.host or "").lower():
+                return Response("Cross-site request blocked", 403)
+        elif request.headers.get("Sec-Fetch-Site", "same-origin") not in ("same-origin", "none"):
+            return Response("Cross-site request blocked", 403)
 
     @app.before_request
     def show_window():

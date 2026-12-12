@@ -31,9 +31,7 @@ def exists():
 
 
 def _save(d):
-    p = path()
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text(json.dumps(d, indent=2), encoding="utf-8")
+    cfgmod.write_private(path(), json.dumps(d, indent=2))
 
 
 def _valid_password(pw, confirm):

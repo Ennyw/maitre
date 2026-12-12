@@ -1,7 +1,7 @@
 """Saves a secret to the local .env file (never to config.json) and loads it into this process."""
 import os
 
-from .config import ROOT
+from .config import ROOT, write_private
 
 
 def set_key(name, value):
@@ -19,6 +19,6 @@ def set_key(name, value):
             out.append(ln)
     if not done:
         out.append(f"{name}={value}")
-    path.write_text("\n".join(out) + "\n", encoding="utf-8")
+    write_private(path, "\n".join(out) + "\n")
     os.environ[name] = value
     return True
