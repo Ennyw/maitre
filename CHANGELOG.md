@@ -8,6 +8,10 @@
   you about updates but never installs one. `start.bat` explains when Python is missing or downloads are blocked,
   and repairs a half-finished setup on the next run. README covers work PCs that block unsigned apps, and
   docs/code-signing.md compares the signing options.
+- **Send the safe ones together.** When replies wait only because a person approves every reply, the inbox offers
+  them as one list (nothing flagged, a draft ready, not urgent). Untick any you want to change, then send the rest in
+  one go. Each is checked again before it is sent.
+
 - **What left this PC.** Settings > What left this PC lists every connection Maitre makes to another computer:
   which service, what kind of data goes there, how often and whether it worked. Only the address, size and result
   are recorded, never the content, path or query string. The newest 2,000 are kept in `egress.jsonl`.
