@@ -33,6 +33,8 @@
       <span class="st">{{ ('Up to ' ~ cfg.policy.daily_post_cap ~ ' a day') if cfg.policy.daily_post_cap else 'No daily limit' }}</span></button>
     <button type="button" class="tile-btn" data-go="updates"><span class="ico">{{ ic('refresh') }}</span><b>Updates</b>
       <span class="st">Version {{ upd.version }}</span></button>
+    <a class="tile-btn" href="/privacy" style="text-decoration:none"><span class="ico">{{ ic('check') }}</span><b>What left this PC</b>
+      <span class="st">Every connection Maitre makes, and what it sends</span></a>
     <a class="tile-btn" href="/diagnostics" style="text-decoration:none"><span class="ico">{{ ic('alert') }}</span><b>Diagnostics</b>
       <span class="st">Health checks and recent problems</span></a>
   </div>

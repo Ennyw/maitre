@@ -4,7 +4,7 @@ from urllib.parse import urlencode
 from flask import redirect, render_template, request
 
 from .. import config as cfgmod
-from .. import __version__, backup, guests, logs
+from .. import __version__, backup, egress, guests, logs
 from ..generator import friendly_error
 
 from .common import PRODUCT, _ns, ago, ai_health, poll_summary
@@ -45,6 +45,14 @@ def register(app, svc, h):
     def diagnostics():
         return render_template("diagnostics.html", page="settings", checks=[_ns(c) for c in health_checks()],
                                problems=logs.recent(), log_path=str(cfgmod.ROOT / "maitre.log"), msg=request.args.get("msg"))
+
+    @app.get("/privacy")
+    def privacy_page():
+        """Every connection Maitre has made to another computer: where, why, and what kind of data went."""
+        rows = egress.summary()
+        internet = [r for r in rows if not r["local"]]
+        return render_template("privacy.html", page="settings", rows=rows, internet=internet,
+                               recent=egress.recent(200), total=len(egress.recent()), keep=egress.MAX_KEEP)
 
     def health_checks():
         """Plain checks a person (or someone helping them) can read. ok: True, False, or None for info."""
