@@ -181,8 +181,10 @@ def scan_inbox(svc, folder, settle_seconds=5):
     if not folder.exists():
         return results
     for f in sorted(folder.glob("*.csv")):
-        if time.time() - f.stat().st_mtime < settle_seconds:
-            continue                                       # still being written
+        # still being written? (Windows file times can sit a few ms ahead of time.time(), so a check
+        # with settle_seconds=0 must not compare at all.)
+        if settle_seconds > 0 and time.time() - f.stat().st_mtime < settle_seconds:
+            continue
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         try:
             n = import_bytes(svc, f.read_bytes())
