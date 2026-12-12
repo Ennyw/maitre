@@ -127,7 +127,7 @@ def regulars(rows, today=None):
     """Guests with two or more reviews, with who looks unhappy or has gone quiet. Most worrying first."""
     today = today or datetime.now(timezone.utc)
     out = []
-    for (k, site), rs in GuestIndex(rows).by.items():
+    for rs in GuestIndex(rows).by.values():
         if len(rs) < 2:
             continue
         last, earlier = rs[-1], rs[:-1]

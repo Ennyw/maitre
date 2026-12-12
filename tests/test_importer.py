@@ -1,5 +1,5 @@
 """CSV exports from other review tools: columns are recognised, answered reviews are filed, nothing is imported twice."""
-import os, sys, tempfile, time, unittest
+import os, sys, tempfile, unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 

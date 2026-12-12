@@ -1,0 +1,40 @@
+# Working on Maitre
+
+## Set up
+
+```
+python -m venv .venv
+.venv/bin/pip install -e ".[app]" ruff      # Windows: .venv\Scripts\pip
+```
+
+Running from a clone keeps all data (settings, keys, reviews) in the project folder, which is git-ignored.
+Set `MAITRE_HOME` to use a scratch folder instead.
+
+## Before you open a pull request
+
+```
+python -m unittest discover -s tests
+ruff check .
+```
+
+CI runs both on Linux and Windows, checks the locked app dependencies with `pip-audit`, and builds the
+Windows installer whenever packaging changes. `main` is protected: changes land through a pull request
+with green checks.
+
+## Dependencies
+
+- `pyproject.toml` lists what Maitre needs, with lower bounds.
+- `packaging/requirements-windows.txt` locks every package in the Windows app, with hashes. The release
+  build installs only from it. After changing dependencies, regenerate it with the command at the top
+  of that file and commit the result.
+- Dependabot opens weekly pull requests for Python packages and GitHub Actions. Actions are pinned to a
+  commit SHA, with the version in a comment.
+
+## Releasing
+
+1. Bump `__version__` in `maitre/__init__.py` and add a section to `CHANGELOG.md`, in a pull request.
+2. After it merges, tag that commit `v<version>` and push the tag.
+3. The *windows app* workflow checks the tag matches `__version__`, runs the tests, builds
+   `Maitre-Setup.exe` from the locked dependencies, and attaches it to the GitHub release.
+4. Installed apps pick the release up after `delay_hours` (24 by default), so a bad release can be
+   pulled in that window: delete the release, or mark it as a pre-release.

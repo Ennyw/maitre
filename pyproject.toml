@@ -38,3 +38,12 @@ packages = ["maitre"]
 
 [tool.setuptools.package-data]
 maitre = ["templates/*.html", "defaults/*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 130
+extend-exclude = ["build"]
+
+[tool.ruff.lint]
+# Errors and likely bugs. Style rules can be added later, one at a time.
+select = ["E9", "F", "B"]

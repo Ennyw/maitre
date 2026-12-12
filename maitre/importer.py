@@ -55,7 +55,7 @@ def read_table(raw):
     if not rows:
         return [], []
     headers = [h.strip() for h in rows[0]]
-    return headers, [dict(zip(headers, r)) for r in rows[1:]]
+    return headers, [dict(zip(headers, r, strict=False)) for r in rows[1:]]  # short rows: missing cells stay empty
 
 
 def map_columns(headers):
@@ -94,7 +94,7 @@ def normalise(rows, cols):
     """Row dicts -> clean review dicts: source_id, reviewer, rating, text, created_at, reply."""
     out = []
     for r in rows:
-        get = lambda f: (r.get(cols[f]) or "").strip() if f in cols else ""
+        get = lambda f, r=r: (r.get(cols[f]) or "").strip() if f in cols else ""
         rating, text = _rating(get("rating")), get("text")
         if rating is None:
             continue
@@ -132,7 +132,7 @@ def import_rows(svc, reviews):
         base = dict(source_id=rv["source_id"], reviewer=rv["reviewer"], rating=rv["rating"], text=rv["text"], created_at=when,
                     platform=rv.get("platform", ""))
         if rv["reply"]:                                    # already answered: keep for history and voice, no AI call
-            rid = svc.db.insert(**base, status="replied_on_google", reasons=[], human_reply=rv["reply"])
+            svc.db.insert(**base, status="replied_on_google", reasons=[], human_reply=rv["reply"])
             if len(rv["reply"]) > 15 and not rv["reply"].startswith("("):
                 svc.db.add_example("past", rv["reply"])
             n["replied"] += 1

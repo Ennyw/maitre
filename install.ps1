@@ -1,7 +1,10 @@
 # Installs (or updates) Maitre on a Windows PC. Needs no git and no admin rights.
 #   irm https://raw.githubusercontent.com/Ennyw/maitre/main/install.ps1 | iex
 $ErrorActionPreference = "Stop"
-$zip  = "https://github.com/Ennyw/maitre/archive/refs/heads/main.zip"
+# Install the latest published release, never the work in progress on the main branch.
+$tag  = (Invoke-RestMethod "https://api.github.com/repos/Ennyw/maitre/releases/latest" -Headers @{ "User-Agent" = "maitre-installer" }).tag_name
+if (-not $tag) { throw "Could not find the latest Maitre release. Check your internet connection and try again." }
+$zip  = "https://github.com/Ennyw/maitre/archive/refs/tags/$tag.zip"
 $home_ = Join-Path $env:LOCALAPPDATA "Maitre"
 $venv  = Join-Path $home_ "venv"
 $exe   = Join-Path $venv "Scripts\maitre.exe"

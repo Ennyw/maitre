@@ -75,7 +75,7 @@ def _hex(c):
 
 
 def _mix(a, b, t):
-    return _hex(tuple(x * (1 - t) + y * t for x, y in zip(_rgb(a), _rgb(b))))
+    return _hex(tuple(x * (1 - t) + y * t for x, y in zip(_rgb(a), _rgb(b), strict=True)))
 
 
 def _lum(h):
