@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h2>Phone</h2><p>Approve, edit and skip replies from your phone. Reviews and keys stay on this PC: the phone only opens Maitre's phone pages, over an address you control.</p></div></div>
+{% if msg %}<div class="toast" role="status"><span>{{ msg }}</span><button class="x" type="button" aria-label="Dismiss">×</button></div>{% endif %}
+{% if err %}<div class="notice" role="alert">{{ ic('alert') }}<span>{{ err }}</span></div>{% endif %}
+
+<div class="card" style="padding:22px 24px">
+  <h3 style="margin:0 0 6px">1. Give your phone a way to reach this PC</h3>
+  <p style="margin:0 0 10px">The simplest private way is <a href="https://tailscale.com/download" target="_blank" rel="noopener">Tailscale</a>, free for personal use:</p>
+  <ol style="margin:0 0 12px;padding-left:20px;line-height:1.7">
+    <li>Install Tailscale on this PC and on your phone, and sign in to both with the same account.</li>
+    <li>On this PC, open a terminal and run <code>tailscale serve --bg 8080</code>. It prints an address like <code>https://my-pc.tail1234.ts.net</code>. Only your own devices can reach it.</li>
+    <li>Type that address below, without the https://.</li>
+  </ol>
+  <p style="color:var(--muted);font-size:14px;margin:0">Anything else that forwards an https address to Maitre on this PC works too, such as a reverse proxy. The phone app installs to the home screen only over https.</p>
+</div>
+
+<form class="card" method="post" action="/settings/phone" style="padding:22px 24px;margin-top:18px">
+  <h3 style="margin:0 0 12px">2. Switch it on</h3>
+  <label class="chk"><input type=checkbox name=enabled value=1 {{ 'checked' if ph.enabled }}> Let paired phones reach Maitre</label>
+  <div class="form" style="max-width:460px;margin-top:12px"><label>Phone address<small>The https address from step 1, without https://</small><input name=host value="{{ host }}" placeholder="my-pc.tail1234.ts.net"></label></div>
+  <div class="acts"><button class="btn pri">Save</button></div>
+</form>
+
+<div class="card" style="padding:22px 24px;margin-top:18px">
+  <h3 style="margin:0 0 12px">3. Pair a phone</h3>
+  {% if code %}
+    <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap">
+      {% if qr %}<div aria-label="QR code for the pairing link" role="img" style="background:#fff;padding:6px;border-radius:10px;line-height:0">{{ qr|safe }}</div>{% endif %}
+      <div>
+        <p style="margin:0 0 6px">Scan this with your phone's camera, or open <code>{{ url }}</code>.</p>
+        <p style="margin:0 0 6px">Code: <b class="num" style="font-size:22px;letter-spacing:2px">{{ code[:4] }} {{ code[4:] }}</b></p>
+        <p style="color:var(--muted);font-size:14px;margin:0">It works once, for 10 minutes. Then add Maitre to the phone's home screen from the browser's share menu.</p>
+      </div>
+    </div>
+  {% else %}
+    <form method="post" action="/settings/phone/pair"><button class="btn pri" {{ 'disabled' if not (ph.enabled and host) }}>Pair a phone</button></form>
+    {% if not (ph.enabled and host) %}<p style="color:var(--muted);font-size:14px;margin:8px 0 0">Switch phone access on and save its address first.</p>{% endif %}
+  {% endif %}
+</div>
+
+<div class="card" style="padding:22px 24px;margin-top:18px">
+  <h3 style="margin:0 0 12px">Paired phones</h3>
+  {% if devices %}
+  <table class="diag"><thead><tr><th scope="col">Name</th><th scope="col">Paired</th><th scope="col">Last used</th><th></th></tr></thead><tbody>
+  {% for d in devices %}
+    <tr><td>{{ d.name }}</td><td>{{ d.paired|ago }}</td><td>{{ d.last_seen|ago }}</td>
+      <td><form method="post" action="/settings/phone/remove/{{ d.id }}"><button class="btn">Remove</button></form></td></tr>
+  {% endfor %}</tbody></table>
+  {% else %}<p style="color:var(--muted);margin:0">No phones yet.</p>{% endif %}
+  <p style="color:var(--muted);font-size:13px;margin:14px 0 0">A lost phone? Remove it here and it can't reach Maitre any more.</p>
+</div>
+<style>
+.diag{width:100%;border-collapse:collapse;font-size:14px}
+.diag th,.diag td{text-align:left;padding:9px 10px;border-top:1px solid var(--line);vertical-align:middle}
+.diag thead th{border-top:0;color:var(--muted);font-weight:500}
+</style>
+{% endblock %}

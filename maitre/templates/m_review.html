@@ -1,0 +1,30 @@
+{% extends "m_base.html" %}
+{% block header %}<a href="/m/" aria-label="Back to the list">‹ Back</a><h1 style="text-align:center">Review</h1><span style="width:44px"></span>{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="meta"><span class="stars" aria-label="{{ r.rating }} stars">{{ '★' * (r.rating or 0) }}</span><span class="who">{{ r.reviewer or 'Anonymous' }}</span><span>{{ r.created_at|ago }}</span></div>
+  <p class="full">{{ r.text or '(no text, rating only)' }}</p>
+  {% for why in r.reasons %}<div class="why">{{ why }}</div>{% endfor %}
+  {% if r.error %}<div class="why err">{{ r.error }}</div>{% endif %}
+</div>
+{% if open %}
+<form method="post" id="f">
+  <label for="text">Reply</label>
+  <textarea id="text" name="text" required>{{ r.final_reply or r.draft or '' }}</textarea>
+  {% if can_post %}
+  <button class="btn primary" type="submit" formaction="/m/r/{{ r.id }}/approve">Approve and post</button>
+  {% else %}
+  <button class="btn primary" type="button" id="copy">Copy reply</button>
+  <button class="btn" type="submit" formaction="/m/r/{{ r.id }}/posted">I've posted it on Google</button>
+  {% endif %}
+  <button class="btn" type="submit" formaction="/m/r/{{ r.id }}/skip" formnovalidate>Skip, no reply needed</button>
+</form>
+<script>
+var c=document.getElementById('copy');if(c){c.onclick=function(){var t=document.getElementById('text');
+ (navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(function(){c.textContent='Copied'},function(){t.select();document.execCommand('copy');c.textContent='Copied'})}}
+</script>
+{% else %}
+<p class="muted">This review has already been dealt with.</p>
+{% if r.final_reply %}<div class="card"><p class="full">{{ r.final_reply }}</p></div>{% endif %}
+{% endif %}
+{% endblock %}

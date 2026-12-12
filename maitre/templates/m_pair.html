@@ -1,0 +1,16 @@
+{% extends "m_base.html" %}
+{% block header %}<h1>Pair this phone</h1>{% endblock %}
+{% block content %}
+{% if not on_phone_address %}
+<p class="muted">Open this page on your phone, using the phone address from Settings &gt; Phone on the PC. Scanning the QR code there does it for you.</p>
+{% endif %}
+{% if err %}<div class="why err" role="alert">{{ err }}</div>{% endif %}
+<form method="post" action="/pair">
+  <label for="code">Pairing code</label>
+  <input id="code" name="code" value="{{ code }}" autocomplete="one-time-code" autocapitalize="characters" required>
+  <label for="name">Name this phone</label>
+  <input id="name" name="name" placeholder="e.g. Sam's iPhone" maxlength="40">
+  <button class="btn primary" type="submit">Pair</button>
+</form>
+<p class="muted" style="margin-top:18px">Get a code on the PC in Maitre: Settings, then Phone, then Pair a phone. It works once, for 10 minutes.</p>
+{% endblock %}
