@@ -2,9 +2,16 @@
 #   irm https://raw.githubusercontent.com/Ennyw/maitre/main/install.ps1 | iex
 $ErrorActionPreference = "Stop"
 # Install the latest published release, never the work in progress on the main branch.
-$tag  = (Invoke-RestMethod "https://api.github.com/repos/Ennyw/maitre/releases/latest" -Headers @{ "User-Agent" = "maitre-installer" }).tag_name
-if (-not $tag) { throw "Could not find the latest Maitre release. Check your internet connection and try again." }
-$zip  = "https://github.com/Ennyw/maitre/archive/refs/tags/$tag.zip"
+# MAITRE_INSTALL_SOURCE (a folder or zip) overrides that; release CI uses it to test this script.
+if ($env:MAITRE_INSTALL_SOURCE) {
+  $zip = $env:MAITRE_INSTALL_SOURCE
+} else {
+  try {
+    $tag = (Invoke-RestMethod "https://api.github.com/repos/Ennyw/maitre/releases/latest" -Headers @{ "User-Agent" = "maitre-installer" }).tag_name
+  } catch { $tag = $null }
+  if (-not $tag) { throw "Could not reach GitHub to find the latest Maitre release. Check your internet connection (a work proxy may block it) and try again." }
+  $zip = "https://github.com/Ennyw/maitre/archive/refs/tags/$tag.zip"
+}
 $home_ = Join-Path $env:LOCALAPPDATA "Maitre"
 $venv  = Join-Path $home_ "venv"
 $exe   = Join-Path $venv "Scripts\maitre.exe"
@@ -33,8 +40,10 @@ if (-not $py) {
 Get-Process pythonw -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$venv*" } | Stop-Process -Force
 New-Item -ItemType Directory -Force $home_ | Out-Null
 if (-not (Test-Path (Join-Path $venv "Scripts\python.exe"))) { $pp = $py.Split(" "); & $pp[0] @($pp | Select-Object -Skip 1) -m venv $venv }
-& (Join-Path $venv "Scripts\python.exe") -m pip install -q --upgrade --force-reinstall $zip
-if (-not (Test-Path $exe)) { throw "Install failed. Check your internet connection and try again." }
+& (Join-Path $venv "Scripts\python.exe") -m pip install -q --disable-pip-version-check --upgrade --force-reinstall $zip
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $exe)) {
+  throw "Downloading Maitre's parts failed. If this is a work PC, a proxy may block Python downloads (pypi.org): ask IT, or try from another network."
+}
 
 # Desktop shortcut (opens the dashboard) and a Startup shortcut (keeps checking reviews after a reboot).
 $sh = New-Object -ComObject WScript.Shell
@@ -46,6 +55,7 @@ $s.TargetPath = Join-Path $venv "Scripts\pythonw.exe"
 $s.Arguments = '-c "from maitre.server import run; run()"'
 $s.WorkingDirectory = $home_; $s.IconLocation = $ico; $s.Save()
 
+if ($env:MAITRE_INSTALL_NO_START) { Write-Host "Installed."; exit 0 }
 Write-Host "Done. Opening Maitre. Maitre now starts by itself when you log in; the Maitre icon on the desktop opens it." -ForegroundColor Green
 Write-Host "Maitre runs silently in the background (no window to close). Leave the PC on and logged in: it only checks reviews while it is running."
 Start-Process (Join-Path $venv "Scripts\pythonw.exe") -ArgumentList '-c "from maitre.server import run; run()"' -WorkingDirectory $home_

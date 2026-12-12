@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Windows: each release now also ships `Maitre-Portable.zip` (the app with no installer) and `SHA256SUMS.txt`.
+  Release CI installs, starts and uninstalls the installer, and starts the portable copy, on a clean Windows
+  machine before anything is published. `Maitre.exe --self-test` runs those checks. The portable copy tells
+  you about updates but never installs one. `start.bat` explains when Python is missing or downloads are blocked,
+  and repairs a half-finished setup on the next run. README covers work PCs that block unsigned apps, and
+  docs/code-signing.md compares the signing options.
 - Licence: Maitre is now free and open-source under the GNU AGPL-3.0 (AGPL-3.0-only), with a paid commercial
   licence for anyone who wants to keep their changes private. Agencies may run it for clients. Earlier releases keep
   their licence: MIT up to v0.2.7, PolyForm Internal Use 1.0.0 for v0.2.8 to v0.2.13. The in-app terms change
