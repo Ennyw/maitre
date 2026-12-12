@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Phone: pair a phone in Settings > Phone (QR code, one-time code) and approve, edit or skip replies from it.
+  It installs to the home screen as a web app. The phone reaches the PC over an https address you control
+  (Tailscale Serve is the simple route). Paired phones see only the phone pages, and each can be removed.
 - **Send the safe ones together.** When replies wait only because a person approves every reply, the inbox offers
   them as one list (nothing flagged, a draft ready, not urgent). Untick any you want to change, then send the rest in
   one go. Each is checked again before it is sent.
