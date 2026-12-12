@@ -1,6 +1,7 @@
 {% include "_head.html" %}
 <body>
 {% from "_icons.html" import ic, star %}
+<a class="skip" href="#content">Skip to content</a>
 <div class="shell">
 <aside class="rail">
   <div class="brand"><div class="mark" aria-hidden="true">M</div><div><h1>{{ cfg.restaurant.name }}</h1><small>{{ product }}</small></div></div>
@@ -52,7 +53,7 @@
   </div>
 </aside>
 
-<main class="work">{% block content %}{% endblock %}</main>
+<main class="work" id="content" tabindex="-1">{% block content %}{% endblock %}</main>
 </div>
 
 {% include "_scripts.html" %}

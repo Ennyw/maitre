@@ -51,7 +51,7 @@
 .wiz-main{display:grid;place-items:start center;padding:10px 20px 70px}
 .wiz-card{width:min(680px,100%);padding:34px 38px}
 .steps{display:flex;gap:6px;margin-bottom:26px}.steps i{flex:1;height:4px;border-radius:9px;background:var(--line)}.steps i.on{background:var(--accent)}
-.wiz-card h2{font-size:32px;letter-spacing:-.015em;margin-bottom:6px}
+.wiz-card h1,.wiz-card h2{font-size:32px;letter-spacing:-.015em;margin-bottom:6px}
 .wiz-card .lead{color:var(--muted);margin:0 0 24px;font-size:15.5px}
 .nav2{display:flex;align-items:center;gap:10px;margin-top:26px}.nav2 .sp{margin-left:auto}
 .how{display:grid;gap:16px;margin:0 0 6px;padding:0;list-style:none}
@@ -197,4 +197,7 @@ details.adv>div{padding:0 22px 22px}
 .rail-min .upd{display:none}
 .js-tabs [data-sec]{display:none}.js-tabs [data-sec].show{display:block}
 .js-tabs details.adv>summary{pointer-events:none}.js-tabs details.adv>summary::after{content:none}
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--surface);color:var(--ink);padding:10px 14px;border-radius:var(--rs);box-shadow:var(--shadow);font-weight:600;text-decoration:none}
+.skip:focus{top:12px;outline:none;box-shadow:var(--focus)}
+.work:focus{outline:none}
 </style>

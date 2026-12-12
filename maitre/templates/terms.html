@@ -8,13 +8,13 @@
   .chk input{margin-top:4px}
 </style>
 <div class="wiz">
-  <div class="wiz-top"><div class="mark" aria-hidden="true">M</div><strong>{{ product }}</strong></div>
-  <div class="wiz-main"><div class="card wiz-card">
-    <h2>Before you start</h2>
+  <div class="wiz-top" role="banner"><div class="mark" aria-hidden="true">M</div><strong>{{ product }}</strong></div>
+  <div class="wiz-main" role="main"><div class="card wiz-card">
+    <h1>Before you start</h1>
     <p class="lead">Please read and agree to these terms. They are short.</p>
     {% if msg %}<div class="help" style="margin:0 0 18px" role="alert">{{ msg }}</div>{% endif %}
     {% for head, body in terms %}
-    <h3 style="margin:18px 0 4px;font-size:16px">{{ head }}</h3>
+    <h2 style="margin:18px 0 4px;font-size:16px;letter-spacing:0">{{ head }}</h2>
     <p style="margin:0;color:var(--muted);line-height:1.55">{{ body }}</p>
     {% endfor %}
     {% if accepted %}

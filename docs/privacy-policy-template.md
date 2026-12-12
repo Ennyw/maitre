@@ -33,7 +33,10 @@ responding to our own customers, and we do not sell it.
 Review text is sent to an AI service solely to write the draft reply:
 [Google (Gemini) / Anthropic (Claude) / a model running on our own server: keep only what applies].
 That provider processes the text under its own terms and privacy policy
-[link]. We send only what is needed to draft the reply. We share information with no one else,
+[link]. We send only what is needed to draft the reply.
+[If you use alerts:] When a review needs our attention, an alert is sent to our team by
+[email / Telegram / Slack: keep only what applies]. [It includes the reviewer's public name and review text. /
+It says only the star rating and why the review was flagged.] We share information with no one else,
 except where the law requires it.
 
 ## Where it is stored and for how long
