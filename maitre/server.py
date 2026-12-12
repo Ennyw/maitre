@@ -9,11 +9,11 @@ from types import SimpleNamespace
 from pathlib import Path
 from urllib.parse import urlparse
 
-from flask import Flask, Response, redirect, render_template, request, session, url_for
+from flask import Flask, Response, g, redirect, render_template, request, session, url_for
 
 from . import config as cfgmod
 from . import google_auth as gauth
-from . import __version__, account, backup, egress, importer, logs
+from . import __version__, account, backup, egress, importer, logs, phone
 from .logs import log
 from .terms import TERMS_VERSION
 from .generator import friendly_error
@@ -22,7 +22,7 @@ from . import business
 from .tones import tone_key
 
 from .web.common import BRAND, DONE, PRODUCT, PROVIDERS, SOURCES, TABS, TITLES, _ns, _updater_view, ago, ai_health, brand_tokens, poll_summary  # noqa: F401  (re-exported)
-from .web import accounts, dashboard, pages, settings as settings_views, setup
+from .web import accounts, dashboard, pages, phone as phone_views, settings as settings_views, setup
 
 
 
@@ -59,7 +59,15 @@ def create_app(svc: Service):
         change must come from Maitre's own pages. Requests with neither header (the desktop app's
         own calls, scripts) are not browsers acting for another site, so they are let through."""
         host = (request.host or "").rsplit(":", 1)[0].strip("[]").lower()
-        if allowed_hosts is not None and host not in allowed_hosts:
+        g.phone = None
+        if host in phone.hosts():
+            # Reached through the phone address: only the phone pages, and only for a paired phone.
+            if not request.path.startswith(PHONE_PATHS):
+                return Response("Not found", 404)
+            g.phone = phone.device_for(request.cookies.get(phone.COOKIE)) or False
+            if g.phone is False and not request.path.startswith(PHONE_OPEN):
+                return redirect("/pair")
+        elif allowed_hosts is not None and host not in allowed_hosts:
             return Response("Unknown host", 400)
         if request.method in ("GET", "HEAD", "OPTIONS"):
             return
@@ -84,7 +92,7 @@ def create_app(svc: Service):
     @app.before_request
     def auth():
         pw = os.environ.get(pw_env)
-        if not pw:
+        if not pw or g.get("phone") is not None:      # the phone address has its own pairing check
             return
         a = request.authorization
         if not a or not hmac.compare_digest(a.password or "", pw):
@@ -96,14 +104,14 @@ def create_app(svc: Service):
     @app.before_request
     def terms_gate():
         """Nobody gets to the app until they have agreed to the current terms."""
-        if terms_ok() or request.path.startswith(("/terms", "/static", "/_show")):
+        if terms_ok() or g.get("phone") is not None or request.path.startswith(("/terms", "/static", "/_show")):
             return
         return redirect("/terms")
 
     @app.before_request
     def account_gate():
         """After the terms: create an account on first use, and sign in after that."""
-        if not svc.cfg.get("require_account", True) or request.path.startswith(
+        if not svc.cfg.get("require_account", True) or g.get("phone") is not None or request.path.startswith(
                 ("/terms", "/static", "/_show", "/account/create", "/account/login", "/account/reset")):
             return
         if not account.exists():
@@ -114,7 +122,9 @@ def create_app(svc: Service):
     @app.before_request
     def gate():
         """Brand-new installs go through the setup guide first."""
-        if svc.cfg.get("onboarded") or request.path.startswith(("/welcome", "/static", "/google", "/terms", "/account")) or request.method != "GET":
+        if (svc.cfg.get("onboarded") or g.get("phone") is not None
+                or request.path.startswith(("/welcome", "/static", "/google", "/terms", "/account", "/m", "/pair"))
+                or request.method != "GET"):
             return
         return redirect("/welcome/1")
 
@@ -195,7 +205,7 @@ def create_app(svc: Service):
     h = SimpleNamespace(go=go, health=health, drop_health=drop_health, checklist=checklist, run_ai_test=run_ai_test,
                         counts=counts, gcfg=gcfg, g_state=g_state, wiz=wiz, STEPS=STEPS, KEY_VARS=KEY_VARS,
                         allowed_hosts=allowed_hosts, terms_ok=terms_ok)
-    for area in (dashboard, setup, accounts, settings_views, pages):
+    for area in (dashboard, setup, accounts, settings_views, pages, phone_views):
         area.register(app, svc, h)
 
     return app
@@ -213,6 +223,8 @@ def load_dotenv(path):
 
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
+PHONE_PATHS = ("/m/", "/pair", "/manifest.webmanifest", "/sw.js", "/phone-icon")   # what the phone address serves
+PHONE_OPEN = ("/pair", "/manifest.webmanifest", "/sw.js", "/phone-icon")           # ...before a phone is paired
 
 
 def start(background=False):

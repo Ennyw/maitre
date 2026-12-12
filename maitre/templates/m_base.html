@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111111"><meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{{ product }}">
+<link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/phone-icon-192.png">
+<title>{% block title %}{{ product }}{% endblock %}</title>
+<style>
+:root{--bg:#F7F7F5;--surface:#fff;--line:#E6E5E0;--ink:#111;--muted:#636368;--brand:#111;--on-brand:#fff;
+  --warn:#9A5B00;--warn-bg:#FDF3E3;--bad:#A4281D;--bad-bg:#FBEBE9;--ok:#1E7A46;--ok-bg:#E6F4EC;--star:#E8A317;--r:14px}
+@media (prefers-color-scheme:dark){:root{--bg:#262624;--surface:#30302E;--line:#3D3D3A;--ink:#F5F4EF;--muted:#B0AEA5;
+  --brand:#F5F4EF;--on-brand:#1A1A18;--warn:#E8B04C;--warn-bg:#3B3223;--bad:#F08A80;--bad-bg:#3D2B28;--ok:#5CC98A;--ok-bg:#223A2D;--star:#F2B84B}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;flex:1}
+header a{color:var(--ink);text-decoration:none;font-size:15px}
+main{padding:14px 16px 40px;max-width:640px;margin:0 auto}
+.card{display:block;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin:0 0 12px;color:inherit;text-decoration:none}
+.meta{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px;flex-wrap:wrap}
+.stars{color:var(--star);letter-spacing:1px}
+.who{font-weight:650;color:var(--ink)}
+.txt{margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.full{margin:10px 0 0;white-space:pre-wrap}
+.why{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:14px;margin:10px 0 0}
+.err{background:var(--bad-bg);color:var(--bad)}
+.toast{background:var(--ok-bg);color:var(--ok);border-radius:10px;padding:10px 14px;margin:0 0 14px;font-weight:600}
+.stat{display:flex;gap:10px;margin:0 0 14px}.stat div{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--muted)}
+.stat b{display:block;font-size:22px;color:var(--ink)}
+label{display:block;font-weight:600;margin:16px 0 6px}
+textarea,input{width:100%;font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
+textarea{min-height:180px;resize:vertical}
+.btn{display:block;width:100%;text-align:center;font:inherit;font-weight:650;border-radius:12px;padding:14px;margin:10px 0 0;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none}
+.btn.primary{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.muted{color:var(--muted);font-size:14px}
+.empty{text-align:center;padding:48px 12px;color:var(--muted)}
+:focus-visible{outline:3px solid #3B82F6;outline-offset:2px}
+</style></head>
+<body>
+<header>{% block header %}<h1>{{ product }}</h1>{% endblock %}</header>
+<main id="content">{% block content %}{% endblock %}</main>
+<script>if('serviceWorker' in navigator && location.protocol==='https:'){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){})}</script>
+</body></html>

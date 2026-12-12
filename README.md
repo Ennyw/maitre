@@ -162,6 +162,23 @@ Maitre does not include an AI. You bring your own key from whichever provider yo
 
 Choosing automatic replies in the setup guide also lets a non-Claude model auto-reply; the risk checks below run in code either way. Use *Save and test the AI* to check a setup.
 
+## On your phone (Settings > Phone)
+
+Approve, edit and skip replies from your phone, while reviews and keys stay on the PC. Your phone reaches
+the PC through an https address that you control. The simplest is [Tailscale](https://tailscale.com/download),
+which is free for personal use: install it on both, run `tailscale serve --bg 8080` on the PC, and type the
+address it prints into Settings > Phone. Then press *Pair a phone* and scan the QR code. Add Maitre to the
+home screen from the browser's share menu and it opens like an app.
+
+- Pairing codes work once, for 10 minutes, with 5 tries.
+- Each phone gets its own key, kept in a secure cookie. The PC stores only a hash of it, and you can remove a
+  phone at any time.
+- The phone address serves only the phone pages. Settings, exports and keys stay reachable from the PC alone.
+- Nothing is cached on the phone. Without a connection to the PC, it shows a short note instead.
+
+This is a web app rather than an App Store app, so it works on iPhone and Android alike with nothing to install
+beyond Tailscale.
+
 ## Safety model
 
 A review reaches a person if any of these is true: under 4 stars; sensitive wording (an editable list, plus extra words for your type of business); the AI reports risk, a question, a non-English review or non-positive sentiment; the AI call fails; or the draft contains a blocked phrase, an address other than your own contact details, or is too long. These checks run in code regardless of what the model says, and the reply is re-validated immediately before it is posted. Reviews are untrusted input: the prompt tells the model to ignore instructions inside them, and any such attempt is routed to a person.
