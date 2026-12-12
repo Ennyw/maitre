@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="head"><div><h2>Diagnostics</h2><p>What Maitre can see about its own health. Useful when something isn't working, or when someone is helping you.</p></div></div>
+{% if msg %}<div class="toast" role="status"><span>{{ msg }}</span><button class="x" type="button" aria-label="Dismiss">×</button></div>{% endif %}
+
+<div class="card" style="padding:22px 24px">
+  <h3 style="margin-bottom:12px">Checks</h3>
+  <table class="diag">
+    <tbody>
+    {% for c in checks %}
+      <tr><th scope="row">{{ c.name }}</th>
+        <td><span class="chip {{ 'pos' if c.ok else ('neg' if c.ok is sameas false else '') }}">{{ 'OK' if c.ok else ('Problem' if c.ok is sameas false else 'Info') }}</span></td>
+        <td>{{ c.detail }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card" style="padding:22px 24px;margin-top:18px">
+  <h3 style="margin-bottom:12px">Recent problems</h3>
+  {% if problems %}
+  <table class="diag">
+    <thead><tr><th scope="col">When</th><th scope="col">Where</th><th scope="col">What happened</th></tr></thead>
+    <tbody>
+    {% for p in problems %}<tr><td style="white-space:nowrap">{{ p.at|ago }}</td><td>{{ p.where }}</td><td>{{ p.text }}</td></tr>{% endfor %}
+    </tbody>
+  </table>
+  {% else %}<p style="color:var(--muted);margin:0">Nothing has gone wrong since Maitre started.</p>{% endif %}
+  <p style="color:var(--muted);font-size:13px;margin:14px 0 0">The full log is in <code>{{ log_path }}</code>. It never contains your keys.</p>
+</div>
+
+<style>
+.diag{width:100%;border-collapse:collapse;font-size:14px}
+.diag th,.diag td{text-align:left;padding:9px 10px;border-top:1px solid var(--line);vertical-align:top}
+.diag thead th{border-top:0;color:var(--muted);font-weight:500}
+.diag th[scope=row]{font-weight:600;width:28%}
+</style>
+{% endblock %}

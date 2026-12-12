@@ -1,5 +1,7 @@
 import inspect
+import logging
 import random
+import sqlite3
 import threading
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -10,6 +12,8 @@ from .notify import notify_human, send_alert, channels, dashboard_url
 from .sources import make_source
 from .timeutil import norm_ts, parse_ts
 from .triage import _kw, decide, validate_reply
+
+log = logging.getLogger("maitre.service")
 
 # Wording that makes a review urgent: it triggers a louder alert and a reminder if nobody picks it up.
 URGENT_WORDS = ["food poisoning", "poison", "sick", "ill ", "vomit", "diarrhoea", "diarrhea", "allerg", "anaphyla",
@@ -23,7 +27,7 @@ class Service:
         self.db = DB(db_path)
         self.source = source or make_source(cfg)
         self.gen = generator or make_generator(cfg)
-        self.lock = threading.Lock()
+        self.lock = threading.Lock()        # one check of Google (or history load) at a time
         self.post_lock = threading.Lock()   # one post at a time, so a review is never answered twice
         self.last_poll = None      # what the most recent check of the source found
         self.fail_count = 0        # consecutive failed checks
@@ -107,8 +111,7 @@ class Service:
         rv = dict(source_id="manual-" + uuid.uuid4().hex[:10], reviewer=reviewer.strip(),
                   rating=int(rating), text=(text or "").strip(),
                   created_at=created_at or datetime.now(timezone.utc).isoformat(timespec="seconds"))
-        with self.lock:
-            return self._process(rv)
+        return self._process(rv)        # unique id, so it needn't wait for a running check of Google
 
     def poll(self):
         """Fetch unreplied reviews and draft + triage the new ones, newest first.
@@ -167,8 +170,8 @@ class Service:
             if get_reply:                                  # keep what the team wrote, for the shadow comparison
                 try:
                     fields["human_reply"] = get_reply(r["source_id"])
-                except Exception:
-                    pass
+                except Exception as e:
+                    log.info("Couldn't read the team's reply to %s: %s", r["source_id"], type(e).__name__)
             self.db.update(r["id"], status="replied_on_google", reasons=[], error=None, **fields)
             self.db.log(r["id"], "replied_on_google", "answered or removed on Google; dropped from the queue")
             dropped += 1
@@ -211,8 +214,8 @@ class Service:
             try:
                 import requests
                 requests.get(url, timeout=10)
-            except Exception:
-                pass
+            except Exception as e:
+                log.warning("Heartbeat ping failed: %s", type(e).__name__)
 
     def remind_unattended(self):
         """An urgent review nobody has picked up is announced a second time."""
@@ -266,6 +269,17 @@ class Service:
         return int(any(_kw(k).search(low) for k in words))
 
     def _process(self, rv):
+        """Drafts and triages one new review. If the same review was stored meanwhile (a check of
+        Google and an import overlapping), the stored one wins and nothing is drafted twice."""
+        existing = self.db.by_source(rv["source_id"])
+        if existing:
+            return existing["id"]
+        try:
+            return self._process_new(rv)
+        except sqlite3.IntegrityError:
+            return self.db.by_source(rv["source_id"])["id"]
+
+    def _process_new(self, rv):
         rv = {**rv, "created_at": norm_ts(rv.get("created_at"), datetime.now(timezone.utc))}
         pol = self.cfg["policy"]
         urgent = self._urgent(rv)
@@ -276,6 +290,7 @@ class Service:
             why = friendly_error(e)
             rid = self.db.insert(**rv, status="needs_human", reasons=[why], draft="", urgent=urgent, would_auto=0)
             self.db.log(rid, "draft_error", repr(e))
+            log.warning("Drafting failed for review %s: %s", rid, why)
             self._alert(rid, rv, [why], urgent)
             return rid
 
@@ -367,6 +382,7 @@ class Service:
         except Exception as e:
             self.db.update(r["id"], status="error", error=str(e))
             self.db.log(r["id"], "post_error", str(e))
+            log.error("Posting the reply to review %s failed: %s", r["id"], e)
             return 0
 
     # ---- human actions --------------------------------------------------------

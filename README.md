@@ -111,7 +111,7 @@ It opens your browser on `http://127.0.0.1:8080`. Update with `pipx upgrade mait
 
 **From source** (to change the code): clone the repo and run `start.bat` on Windows, or `pip install -e .` and `maitre` elsewhere.
 
-The setup guide does the rest. Everything Maitre stores (settings, keys, reviews, the Google sign-in) goes in one data folder: `~/.maitre` for the app and for pip/pipx, the project folder from a clone.
+The setup guide does the rest. Maitre keeps a daily backup of your reviews and settings (not your keys) in the `backups` folder inside the data folder, and *Settings > Diagnostics* shows its health and any recent problems. Everything Maitre stores (settings, keys, reviews, the Google sign-in) goes in one data folder: `~/.maitre` for the app and for pip/pipx, the project folder from a clone.
 
 | Variable | What it does |
 |---|---|
@@ -119,6 +119,8 @@ The setup guide does the rest. Everything Maitre stores (settings, keys, reviews
 | `MAITRE_HOME` | Use a different data folder. |
 | `MAITRE_HOST`, `MAITRE_PORT` | Listen address and port (default `127.0.0.1:8080`). |
 | `MAITRE_NO_BROWSER` | Don't open a browser tab on start. |
+| `MAITRE_ALLOWED_HOSTS` | Comma-separated host names the dashboard answers to when it listens beyond your computer, for example `reviews.example.com`. On your own computer only `127.0.0.1` and `localhost` are accepted. |
+| `MAITRE_BEHIND_PROXY` | Set to `1` behind a reverse proxy (Caddy, nginx), so Maitre uses the proxy's https address for Google sign-in. |
 
 Serving it on the internet? Put it behind HTTPS (a reverse proxy such as Caddy). For Google sign-in on a server, create the Google OAuth client as a **Web application** and register `https://your-domain/google/callback` as its redirect address; a Desktop client only works on your own computer.
 
