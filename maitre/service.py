@@ -361,7 +361,7 @@ class Service:
 
     def _post_locked(self, r, text, by):
         # Last-line safety check right before anything goes public
-        problems = validate_reply(text, self.cfg)
+        problems = validate_reply(text, self.cfg, r.get("platform") or "")
         if problems and by == "auto":
             self.db.update(r["id"], status="needs_human", reasons=problems, error=None)
             self.db.log(r["id"], "blocked_at_post", "; ".join(problems))

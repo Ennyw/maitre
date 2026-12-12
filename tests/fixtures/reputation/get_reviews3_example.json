@@ -1,0 +1,21 @@
+{
+  "recorded": false,
+  "note": "Written by hand from apidocs.reputation.com, not recorded. Replace or add recorded files: see CONTRIBUTING.md.",
+  "request": {"method": "GET", "path": "/reviews3", "params": ["limit", "range", "sort"]},
+  "status": 200,
+  "body": {
+    "reviews": [
+      {"id": "R-1001", "sourceID": "GOOGLE_PLACES", "locationID": "L-1", "date": "2026-12-04T10:00:00Z",
+       "reviewer": {"name": "redacted text (9 chars)"}, "rating": 5, "normalizedRating": 1.0,
+       "comment": "redacted text (120 chars)", "commentTitle": null, "published": true, "canRespond": true,
+       "hasResponses": false},
+      {"id": "R-1002", "sourceID": "TRIPADVISOR", "locationID": "L-1", "date": "2026-12-03T18:30:00Z",
+       "reviewer": {"name": "redacted text (6 chars)"}, "rating": 4, "comment": "redacted text (80 chars)",
+       "commentTitle": "redacted text (20 chars)", "published": true, "canRespond": true, "hasResponses": true},
+      {"id": "R-1003", "sourceID": "FACEBOOK", "locationID": "L-2", "date": "2026-12-02T09:15:00Z",
+       "reviewer": {"name": "redacted text (11 chars)"}, "normalizedRating": 0.4, "comment": "redacted text (45 chars)",
+       "published": true, "canRespond": true, "hasResponses": false}
+    ],
+    "paging": {"limit": 200, "next": null}
+  }
+}

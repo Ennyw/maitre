@@ -30,6 +30,19 @@ with green checks.
 - `maitre/service.py` is the review workflow (check, triage, draft, post); `generator.py` talks to the AI;
   `sources.py` to Google and other review sources; `db.py` owns the SQLite schema and its migrations.
 
+## Contract tests from real API responses
+
+`tests/fixtures/reputation/` holds Reputation `/reviews3` responses, and `tests/test_reputation_limits.py`
+checks every one still parses. The file there now is written by hand from the API docs. To add real ones,
+with a working key:
+
+```
+MAITRE_RECORD_FIXTURES=tests/fixtures maitre      # Windows: set MAITRE_RECORD_FIXTURES=tests\fixtures
+```
+
+Press *Check now* once, stop Maitre, then read each new file before committing it. Recording removes names,
+review and reply text, emails, phone numbers and links, and keeps ids, dates, ratings and flags.
+
 ## Dependencies
 
 - `pyproject.toml` lists what Maitre needs, with lower bounds.

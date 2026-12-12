@@ -54,6 +54,11 @@ def apply_form(cfg, f):
                        ("responder_name", "rp_name")):
             if fld in f:
                 rp[k] = re.sub(r"\s+", "", f[fld]) if k != "responder_name" else f[fld].strip()
+        if "rp_region" in f:
+            rp["region"] = f["rp_region"] if f["rp_region"] in ("us", "eu") else "us"
+        if "rp_base" in f:
+            base = f["rp_base"].strip().rstrip("/")
+            rp["base_url"] = base if base.startswith("https://") else ""     # only https; blank uses the region
         rp["authorised"] = f.get("rp_auth") == "1"            # must be ticked on purpose, never assumed
         rp["allow_posting"] = f.get("rp_post") == "1"         # reading is the default; posting is a second decision
         if f.get("rp_use") == "1" and rp["authorised"]:

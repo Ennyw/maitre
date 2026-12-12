@@ -121,6 +121,7 @@ The setup guide does the rest. Maitre keeps a daily backup of your reviews and s
 | `MAITRE_NO_BROWSER` | Don't open a browser tab on start. |
 | `MAITRE_ALLOWED_HOSTS` | Comma-separated host names the dashboard answers to when it listens beyond your computer, for example `reviews.example.com`. On your own computer only `127.0.0.1` and `localhost` are accepted. |
 | `MAITRE_BEHIND_PROXY` | Set to `1` behind a reverse proxy (Caddy, nginx), so Maitre uses the proxy's https address for Google sign-in. |
+| `MAITRE_RECORD_FIXTURES` | A folder. While set, Maitre saves review-source API responses there with names and review text removed, for contract tests. Off by default. |
 
 Serving it on the internet? Put it behind HTTPS (a reverse proxy such as Caddy). For Google sign-in on a server, create the Google OAuth client as a **Web application** and register `https://your-domain/google/callback` as its redirect address; a Desktop client only works on your own computer.
 

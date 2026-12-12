@@ -18,6 +18,11 @@
 - A review can no longer break out of its place in the AI prompt.
 - On a server: the forgotten-password reset is off, Google sign-in requires https, and `MAITRE_BEHIND_PROXY`
   supports a reverse proxy.
+- Drafts with a phone number, an email address (other than the venue's own complaints contact) or an offer
+  such as a discount or a free dish go to a person, because Google and Tripadvisor ban them in owner replies.
+  These checks hold even if the blocked-phrase list is emptied; on Tripadvisor even the venue's own contact is held.
+- Reputation: rate-limited calls (429) wait as Reputation asks and try again, while checking and posting.
+  Settings gain a US/EU region choice and an optional API address.
 - The web routes are split from one 900-line file into an area per module under `maitre/web/`.
 
 ## 0.2.13 and earlier

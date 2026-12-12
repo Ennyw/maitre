@@ -114,6 +114,9 @@
       <label>Tenant ID<small>Only if you were given an agency key.</small><input name=rp_tenant value="{{ cfg.source.reputation.tenant_id }}"></label>
       <label>Location IDs<small>Leave blank for every location on the account. Separate several with commas.</small><input name=rp_locations value="{{ cfg.source.reputation.location_ids }}"></label>
       <label>Review sites<small>Leave blank to include every site Reputation covers (TripAdvisor, Facebook and others). Or limit it, for example GOOGLE_PLACES for Google only. Use Save and test to see which sites your reviews come from.</small><input name=rp_sources value="{{ cfg.source.reputation.source_ids }}"></label>
+      <label>Region<small>Where your Reputation account is hosted. Most accounts are US; ask your account manager if unsure.</small>
+        <select name=rp_region>{% for v, t in (('us', 'United States (api.reputation.com)'), ('eu', 'Europe (api-eu.reputation.com)')) %}<option value="{{ v }}" {{ 'selected' if (cfg.source.reputation.region or 'us') == v }}>{{ t }}</option>{% endfor %}</select></label>
+      <label>API address<small>Only if your account manager gave you a different address. Must start with https://. Blank uses the region.</small><input name=rp_base value="{{ cfg.source.reputation.base_url or '' }}" placeholder="https://api.reputation.com/v3"></label>
       <label>Reply signed as<small>Name shown on Reputation. Blank uses "{{ cfg.restaurant.name }} team".</small><input name=rp_name value="{{ cfg.source.reputation.responder_name }}"></label>
     </div>
     <div class="acts" style="margin-top:0"><button class="btn" formaction="/settings/test-reputation" data-busy="Connecting…">Save and test connection</button></div>
