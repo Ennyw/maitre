@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Names stay on your PC.** Before a review goes to an AI on the internet, Maitre replaces the reviewer's name,
+  staff names you list, email addresses and phone numbers with placeholders such as [GUEST], and puts the real words
+  back in the draft. Earlier guests' names in style examples are hidden too. On by default; Settings > AI turns it
+  off. A model on your own PC (Ollama) sees the review as it is.
+
 - **Send the safe ones together.** When replies wait only because a person approves every reply, the inbox offers
   them as one list (nothing flagged, a draft ready, not urgent). Untick any you want to change, then send the rest in
   one go. Each is checked again before it is sent.

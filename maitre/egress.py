@@ -23,7 +23,8 @@ _lock = threading.Lock()
 _recent = collections.deque(maxlen=MAX_KEEP)
 _state = {"path": None, "installed": False, "since_trim": 0}
 
-AI = "The review (text, star rating, reviewer's first name) and your business details and tone, to draft a reply"
+AI = ("The review text and star rating, and your business details and tone, to draft a reply. Names, emails and "
+      "phone numbers are replaced with placeholders unless you turned that off in Settings > AI")
 # host (or a parent domain) -> (what it is, what Maitre sends there)
 KNOWN = {
     "api.anthropic.com": ("AI: Claude (Anthropic)", AI),

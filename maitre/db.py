@@ -136,6 +136,13 @@ class DB:
                 "SELECT * FROM reviews WHERE status='auto_scheduled' AND scheduled_at<=?", (now(),)).fetchall()
         return [self._row(r) for r in rows]
 
+    def reviewer_names(self, n=3000):
+        """Display names of recent reviewers (to keep earlier guests' names out of what the AI sees)."""
+        with self.lock, self._c() as c:
+            rows = c.execute("SELECT DISTINCT reviewer FROM reviews WHERE reviewer IS NOT NULL ORDER BY id DESC LIMIT ?",
+                             (n,)).fetchall()
+        return [r["reviewer"] for r in rows]
+
     def recent_replies(self, n=6):
         with self.lock, self._c() as c:
             rows = c.execute(

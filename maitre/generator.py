@@ -5,7 +5,7 @@ import random
 import re
 import time
 
-from . import business
+from . import business, redact
 from .triage import rule_flags
 
 SYSTEM = """You write public replies to Google reviews on behalf of {name}, {about} in {location}.
@@ -83,7 +83,7 @@ def build_system(cfg):
         spelling=r.get("spelling", "British"),
         contact=contact_text(cfg), signoff=r["signoff"],
         facts="; ".join(r.get("facts_you_may_mention", [])) or "none",
-        never="; ".join(r.get("never_mention", [])) or "none")
+        never="; ".join(r.get("never_mention", [])) or "none") + (redact.NOTE if redact.enabled(cfg) else "")
 
 
 def first_name(reviewer):
@@ -127,7 +127,7 @@ def build_user(review, recent_replies, examples=None):
     return (
         style +
         f"Recent replies already posted (do not echo their phrasing):\n{recent}\n\n"
-        f"Usable first name: {first_name(review['reviewer']) or '(none)'}\n"
+        f"Usable first name: {review.get('first_name', first_name(review['reviewer'])) or '(none)'}\n"
         f"Star rating: {review['rating']}\n"
         + (f"Left on: {review['platform']} (your reply will be public there)\n" if review.get("platform") else "") +
         "<review>\n"

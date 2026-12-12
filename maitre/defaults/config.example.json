@@ -47,7 +47,9 @@
     "effort": "medium",
     "base_url": "",
     "api_key_env": "",
-    "trust_for_auto": false
+    "trust_for_auto": false,
+    "redact": true,
+    "hide_names": []
   },
   "policy": {
     "mode": "draft",
