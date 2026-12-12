@@ -53,7 +53,9 @@ class Egress(unittest.TestCase):
         self.assertFalse(egress.recent(1)[0]["ok"])
         with self.assertRaises(requests.RequestException):
             requests.get("http://127.0.0.1:1/", timeout=2)
-        self.assertEqual(egress.recent(1)[0]["status"], "ConnectionError")
+        e = egress.recent(1)[0]   # Windows reports a timeout, Linux a refusal
+        self.assertFalse(e["ok"])
+        self.assertIn(e["status"], ("ConnectionError", "ConnectTimeout"))
 
     def test_survives_a_restart(self):
         requests.post(self.base + "/x", data=b"abc", timeout=5)
