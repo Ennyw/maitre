@@ -152,7 +152,9 @@ jobs:
           Add-AppxPackage $test
           $report = "$env:RUNNER_TEMP\msix-report.txt"
           $alias = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\maitre-app.exe"
-          $p = Start-Process $alias -ArgumentList "--self-test", "`"$report`"" -Wait -PassThru
+          $p = Start-Process $alias -ArgumentList "--self-test", "`"$report`"" -PassThru
+          $null = $p.Handle
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "MSIX self-test timed out" }
           Get-Content $report
           if ($p.ExitCode -ne 0) { throw "MSIX self-test failed ($($p.ExitCode))" }
           Get-AppxPackage -Name "*Maitre*" | Remove-AppxPackage
