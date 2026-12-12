@@ -38,12 +38,22 @@ def register(app, svc, h):
                                reviews=[_ns({**r, "guest": gi.profile(r)}) for r in svc.db.list(sts)],
                                msg=request.args.get("msg"), tab_title=title, tab_sub=sub, poll=svc.last_poll,
                                focus=int(request.args.get("focus") or 0), checklist=checklist(),
-                               ai_warn=None if health()["ok"] else health())
+                               ai_warn=None if health()["ok"] else health(),
+                               clean=svc.clean_ready() if tab == "needs_human" else [])
 
     @app.post("/review/<int:rid>/approve")
     def approve(rid):
         ok = svc.approve(rid, request.form["text"])
         return go("Reply sent" if ok else "Could not send, see the error on the review")
+
+    @app.post("/review/approve-clean")
+    def approve_clean():
+        ids = [int(x) for x in request.form.getlist("ids") if x.isdigit()]
+        sent, failed = svc.approve_clean(ids)
+        msg = f"Sent {sent} repl{'y' if sent == 1 else 'ies'}" if sent else "Nothing was sent"
+        if failed:
+            msg += f"; {failed} could not be sent, see the error on each"
+        return go(msg)
 
     @app.post("/review/<int:rid>/posted")
     def posted(rid):

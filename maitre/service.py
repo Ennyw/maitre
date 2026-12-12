@@ -401,6 +401,29 @@ class Service:
             self._learn_edit(r, text)
         return ok
 
+    def clean_ready(self):
+        """Reviews waiting only because a person approves every reply: the safety checks found nothing, the draft is
+        there, and Maitre can post it. These are the only ones that may be approved together."""
+        if not self.source.can_post:
+            return []
+        return [r for r in self.db.list(["needs_human"], 500)
+                if not r["reasons"] and r.get("would_auto") and (r.get("draft") or "").strip()
+                and not r.get("urgent") and not r.get("error")]
+
+    def approve_clean(self, ids):
+        """Approves each listed review with its draft unchanged, re-checking every one first. Returns (sent, failed)."""
+        ready = {r["id"]: r for r in self.clean_ready()}
+        sent = failed = 0
+        for rid in ids:
+            r = ready.get(rid)
+            if not r:
+                continue
+            if self.approve(rid, r["draft"]):
+                sent += 1
+            else:
+                failed += 1
+        return sent, failed
+
     def mark_posted(self, rid, text):
         """Assisted mode: a person pasted the reply into Google themselves."""
         r = self.db.get(rid)
