@@ -11,6 +11,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -64,14 +65,19 @@ jobs:
           $exe = Join-Path $dir "Maitre\Maitre.exe"
           if (-not (Test-Path (Join-Path $dir "Maitre\portable.txt"))) { throw "portable.txt missing" }
           $report = "$env:RUNNER_TEMP\portable-report.txt"
-          $p = Start-Process $exe -ArgumentList "--self-test", "`"$report`"" -Wait -PassThru
+          $p = Start-Process $exe -ArgumentList "--self-test", "`"$report`"" -PassThru
+          $null = $p.Handle                             # lets ExitCode be read later
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "Portable self-test timed out" }
           Get-Content $report
           if ($p.ExitCode -ne 0) { throw "Portable self-test failed ($($p.ExitCode))" }
       - name: Test the installer (silent, per-user, then uninstall)
         shell: pwsh
         run: |
           $log = "$env:RUNNER_TEMP\setup.log"
-          $p = Start-Process dist\Maitre-Setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/LOG=`"$log`"" -Wait -PassThru
+          # Not -Wait: that also waits for the tray app the installer starts, which never exits.
+          $p = Start-Process dist\Maitre-Setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/LOG=`"$log`"" -PassThru
+          $null = $p.Handle                             # lets ExitCode be read later
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "Installer timed out" }
           if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "Installer failed ($($p.ExitCode))" }
           $app = Join-Path $env:LOCALAPPDATA "Programs\Maitre"
           $exe = Join-Path $app "Maitre.exe"
@@ -81,12 +87,17 @@ jobs:
           if (-not $run) { throw "Start-at-login entry missing" }
           Start-Sleep 5                                     # the silent install starts the tray app; let it settle
           $report = "$env:RUNNER_TEMP\installed-report.txt"
-          $t = Start-Process $exe -ArgumentList "--self-test", "`"$report`"" -Wait -PassThru
+          $t = Start-Process $exe -ArgumentList "--self-test", "`"$report`"" -PassThru
+          $null = $t.Handle                             # lets ExitCode be read later
+          if (-not $t.WaitForExit(180000)) { $t.Kill(); throw "Installed self-test timed out" }
           Get-Content $report
           if ($t.ExitCode -ne 0) { throw "Installed self-test failed ($($t.ExitCode))" }
           Get-Process Maitre -ErrorAction SilentlyContinue | Stop-Process -Force
-          $u = Start-Process (Join-Path $app "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
-          Start-Sleep 3
+          $u = Start-Process (Join-Path $app "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru
+          $null = $u.Handle                             # lets ExitCode be read later
+          if (-not $u.WaitForExit(180000)) { throw "Uninstall timed out" }
+          # The uninstaller hands over to a copy of itself in Temp, so give it time to finish.
+          for ($i = 0; $i -lt 60 -and (Test-Path $exe); $i++) { Start-Sleep 1 }
           if ($u.ExitCode -ne 0 -or (Test-Path $exe)) { throw "Uninstall did not remove Maitre" }
       - name: Test the PowerShell installer from this checkout
         shell: pwsh
