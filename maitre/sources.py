@@ -2,9 +2,12 @@
     fetch_unreplied() -> list[dict(source_id, reviewer, rating, text, created_at)]
     post_reply(source_id, text)
 """
+import logging
 from datetime import datetime, timedelta, timezone
 
-from . import platforms
+from . import fixtures, platforms
+
+log = logging.getLogger(__name__)
 
 STAR = {"ONE_STAR": 1, "TWO_STARS": 2, "THREE_STARS": 3, "FOUR_STARS": 4, "FIVE_STARS": 5}
 
@@ -172,6 +175,9 @@ class ReputationSource:
     """
     can_post = True
     BASE = "https://api.reputation.com/v3"
+    REGIONS = {"us": "https://api.reputation.com/v3", "eu": "https://api-eu.reputation.com/v3"}
+    RETRY_WAITS = (5, 15, 45)       # seconds, when Reputation says 429 without a Retry-After
+    MAX_WAIT = 120                  # never sleep longer than this on one Retry-After
     RANGES = [(7, "Last7Days"), (30, "Last30Days"), (60, "Last60Days"), (90, "Last90Days"), (183, "Last6Months")]
 
     def __init__(self, cfg):
@@ -185,7 +191,7 @@ class ReputationSource:
         self.key = os.environ.get(rp.get("api_key_env") or "REPUTATION_API_KEY", "").strip()
         if not self.key:
             raise ValueError("No Reputation API key saved yet")
-        base = (rp.get("base_url") or self.BASE).rstrip("/")
+        base = (rp.get("base_url") or self.REGIONS.get(rp.get("region") or "us", self.BASE)).rstrip("/")
         if not base.startswith("https://"):
             raise ValueError("The Reputation address must start with https://")
         self.base = base
@@ -198,10 +204,42 @@ class ReputationSource:
             h["x-tenant-id"] = str(self.rp["tenant_id"]).strip()
         return h
 
-    def _req(self, method, path, **kw):
+    @staticmethod
+    def _sleep(seconds):
+        import time
+        time.sleep(seconds)
+
+    def _retry_after(self, r, attempt):
+        """Seconds to wait after a 429: Reputation's Retry-After (seconds or a date) if given, else our own backoff."""
+        from email.utils import parsedate_to_datetime
+        val = (r.headers.get("Retry-After") or "").strip()
+        wait = None
+        if val.isdigit():
+            wait = int(val)
+        elif val:
+            try:
+                wait = (parsedate_to_datetime(val) - datetime.now(timezone.utc)).total_seconds()
+            except (TypeError, ValueError):
+                wait = None
+        if wait is None:
+            wait = self.RETRY_WAITS[min(attempt, len(self.RETRY_WAITS) - 1)]
+        return max(1, min(self.MAX_WAIT, wait))
+
+    def _req(self, method, path, retry=True, **kw):
+        """One API call. On 429 (rate limited) it waits as Reputation asks and tries again, up to three times.
+        A 429 means the request was not processed, so retrying a post cannot answer a review twice."""
         import requests
-        return requests.request(method, f"{self.base}{path}", headers={**self._headers(), **kw.pop("headers", {})},
-                                timeout=30, **kw)
+        headers = {**self._headers(), **kw.pop("headers", {})}
+        attempts = len(self.RETRY_WAITS) + 1 if retry else 1
+        for attempt in range(attempts):
+            r = requests.request(method, f"{self.base}{path}", headers=headers, timeout=30, **kw)
+            if r.status_code != 429 or attempt == attempts - 1:
+                break
+            wait = self._retry_after(r, attempt)
+            log.info("Reputation rate limit on %s %s; waiting %ss", method, path, int(wait))
+            self._sleep(wait)
+        fixtures.record("reputation", method, path, kw.get("params"), r)
+        return r
 
     def _range(self):
         days = self.cfg["policy"].get("max_age_days", 30)
@@ -297,7 +335,7 @@ class ReputationSource:
     def test(self):
         """(ok, message) for the Settings page: can we log in, and what do we see?"""
         try:
-            r = self._req("GET", "/reviews3", params={"range": "Last30Days", "limit": 5})
+            r = self._req("GET", "/reviews3", retry=False, params={"range": "Last30Days", "limit": 5})
         except Exception as e:
             return False, f"Could not reach Reputation: {type(e).__name__}"
         if r.status_code == 401:

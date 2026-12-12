@@ -34,7 +34,9 @@
       "source_ids": "",
       "authorised": false,
       "allow_posting": false,
-      "responder_name": ""
+      "responder_name": "",
+      "region": "us",
+      "base_url": ""
     },
     "google_reply_url": "https://business.google.com/reviews",
     "file": "sample_reviews.json"
