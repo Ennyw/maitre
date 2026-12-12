@@ -14,7 +14,8 @@ from flask import Flask, Response, redirect, render_template, request, session, 
 
 from . import config as cfgmod
 from . import google_auth as gauth
-from . import account, guests, importer
+from . import __version__, account, backup, guests, importer, logs
+from .logs import log
 from .terms import TERMS, TERMS_VERSION
 from .envfile import set_key
 from .generator import CLAUDE_MODELS, PRESETS, friendly_error
@@ -840,6 +841,39 @@ def create_app(svc: Service):
         cfgmod.save(svc.cfg)
         return redirect("/regulars?" + urlencode({"msg": f"Added {n} earlier review{'s' if n != 1 else ''} to your guest history."}))
 
+    @app.get("/diagnostics")
+    def diagnostics():
+        return render_template("diagnostics.html", page="settings", checks=[_ns(c) for c in health_checks()],
+                               problems=logs.recent(), log_path=str(cfgmod.ROOT / "maitre.log"), msg=request.args.get("msg"))
+
+    def health_checks():
+        """Plain checks a person (or someone helping them) can read. ok: True, False, or None for info."""
+        out = [dict(name="Version", ok=None, detail=f"{PRODUCT} {__version__}"),
+               dict(name="Data folder", ok=None, detail=str(cfgmod.ROOT))]
+        h = ai_health(svc.cfg)
+        out.append(dict(name="AI", ok=h["ok"], detail=h["label"]))
+        p = svc.last_poll
+        if svc.source.can_post:
+            out.append(dict(name="Last check for reviews", ok=None if not p else bool(p.get("ok")),
+                            detail=poll_summary(p) + (f" ({ago(p['at'])})" if p else "") if p else "Not checked yet since start-up."))
+        else:
+            out.append(dict(name="Reviews", ok=None, detail="Added by hand or imported (not connected to Google)."))
+        c = svc.db.counts()
+        out.append(dict(name="Reviews stored", ok=None, detail=f"{sum(c.values())} in total, {c.get('needs_human', 0) + c.get('error', 0)} waiting for a person"))
+        errs = c.get("error", 0)
+        if errs:
+            out.append(dict(name="Failed posts", ok=False, detail=f"{errs} repl{'y' if errs == 1 else 'ies'} could not be posted. Open the inbox to retry."))
+        b = backup_info()
+        out.append(dict(name="Backups", ok=bool(b), detail=b or "No backup yet. One is made each day while Maitre runs."))
+        pol = svc.cfg["policy"]
+        mode = "Test mode (nothing is posted)" if pol.get("dry_run") else ("Automatic replies" if pol.get("mode") == "auto" else "A person approves every reply")
+        out.append(dict(name="Sending", ok=None, detail=mode + (", paused" if pol.get("paused") else "")))
+        return out
+
+    def backup_info():
+        last = backup.latest(cfgmod.ROOT)
+        return f"Latest {ago(last['at'])}, {len(backup.listing(cfgmod.ROOT))} kept in {backup.folder(cfgmod.ROOT)}" if last else ""
+
     @app.get("/shadow")
     def shadow():
         rows = [r for r in svc.db.list(None, 300) if r.get("draft")]
@@ -885,6 +919,8 @@ def start(background=False):
     load_dotenv(cfgmod.ROOT / ".env")
     cfg = cfgmod.load()
     cfgmod.ROOT.mkdir(parents=True, exist_ok=True)
+    if os.name != "nt" and not (cfgmod.ROOT / "run.py").exists():
+        os.chmod(cfgmod.ROOT, 0o700)          # reviews, keys and backups: this user only (not a source checkout)
     d = cfg["dashboard"]
     host = os.environ.get("MAITRE_HOST") or d["host"]
     port = int(os.environ.get("MAITRE_PORT") or d["port"])
@@ -892,9 +928,11 @@ def start(background=False):
     if host not in LOCAL_HOSTS and not os.environ.get(pw_env):
         raise SystemExit(f"Refusing to listen on {host} without a password: anyone on the network could approve "
                          f"replies. Set {pw_env} and start again.")
-    if sys.stdout is None:  # started windowless: log to a file
-        sys.stdout = sys.stderr = open(cfgmod.ROOT / "maitre.log", "a", encoding="utf-8", buffering=1)
+    windowless = sys.stdout is None
+    if windowless:  # started without a console: the log file is the only output
+        sys.stdout = sys.stderr = open(os.devnull, "w", encoding="utf-8")
         os.environ["MAITRE_NO_BROWSER"] = "1"
+    logs.setup(cfgmod.ROOT, console=not windowless)
     svc = Service(cfg, db_path=str(cfgmod.ROOT / "reviews.db"))
     (cfgmod.ROOT / "inbox").mkdir(exist_ok=True)
 
@@ -903,7 +941,7 @@ def start(background=False):
         try:
             svc.startup_check()
         except Exception as e:
-            print("[loop] startup check:", e)
+            log.warning("Start-up check failed: %s", e)
         while True:
             try:
                 if time.time() - last >= svc.cfg["policy"]["poll_minutes"] * 60:
@@ -917,21 +955,22 @@ def start(background=False):
                             svc.cfg["history_loaded"] = True
                             cfgmod.save(svc.cfg)
                     except Exception as e:
-                        print("[loop] check failed:", e)
+                        log.warning("Check for reviews failed: %s", e)
                 for name, note in importer.scan_inbox(svc, cfgmod.ROOT / "inbox"):
-                    print(f"[inbox] {name}: {note}")
+                    log.info("Inbox file %s: %s", name, note)
                 svc.post_due()
                 svc.remind_unattended()
                 svc.weekly_digest()
                 svc.beat()
+                backup.daily(svc.db.path, cfgmod.ROOT)
             except Exception as e:
-                print("[loop] error:", e)
+                log.exception("Background loop error: %s", e)
             time.sleep(30)
 
     server = make_server(host, port, create_app(svc), threaded=True)   # fails fast if the port is taken
     threading.Thread(target=loop, daemon=True).start()
     url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{port}"
-    print(f"{PRODUCT} running at {url}   (data folder: {cfgmod.ROOT})")
+    log.info("%s %s running at %s (data folder: %s)", PRODUCT, __version__, url, cfgmod.ROOT)
     return server, url, svc
 
 

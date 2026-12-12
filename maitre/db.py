@@ -44,13 +44,29 @@ class DB:
         self.path = path
         self.lock = threading.RLock()
         with self._c() as c:
+            c.execute("PRAGMA journal_mode=WAL")     # readers never wait for the writer; survives crashes better
             c.executescript(SCHEMA)
+            self._migrate(c)
+
+    SCHEMA_VERSION = 2
+
+    def _migrate(self, c):
+        """Brings an older database up to date, one numbered step at a time (PRAGMA user_version)."""
+        v = c.execute("PRAGMA user_version").fetchone()[0]
+        if v < 1:      # columns added before versions were tracked
             have = {r["name"] for r in c.execute("PRAGMA table_info(reviews)")}
             for col, typ in (("urgent", "INTEGER DEFAULT 0"), ("alerted_at", "TEXT"), ("reminded_at", "TEXT"),
                              ("claimed_by", "TEXT"), ("human_reply", "TEXT"), ("would_auto", "INTEGER"),
                              ("shadow_verdict", "TEXT"), ("platform", "TEXT")):
-                if col not in have:             # upgrade an older database in place
+                if col not in have:
                     c.execute(f"ALTER TABLE reviews ADD COLUMN {col} {typ}")
+        if v < 2:      # the inbox, scheduler and daily cap filter on these
+            c.execute("CREATE INDEX IF NOT EXISTS reviews_status ON reviews(status, created_at)")
+            c.execute("CREATE INDEX IF NOT EXISTS reviews_posted ON reviews(posted_by, posted_at)")
+            c.execute("CREATE INDEX IF NOT EXISTS audit_review ON audit(review_id)")
+        if v > self.SCHEMA_VERSION:
+            raise RuntimeError(f"This database was made by a newer version of Maitre (schema {v}). Update Maitre.")
+        c.execute(f"PRAGMA user_version={self.SCHEMA_VERSION}")
 
     @contextmanager
     def _c(self):

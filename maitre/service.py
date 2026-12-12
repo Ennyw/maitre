@@ -1,4 +1,5 @@
 import inspect
+import logging
 import random
 import sqlite3
 import threading
@@ -11,6 +12,8 @@ from .notify import notify_human, send_alert, channels, dashboard_url
 from .sources import make_source
 from .timeutil import norm_ts, parse_ts
 from .triage import _kw, decide, validate_reply
+
+log = logging.getLogger("maitre.service")
 
 # Wording that makes a review urgent: it triggers a louder alert and a reminder if nobody picks it up.
 URGENT_WORDS = ["food poisoning", "poison", "sick", "ill ", "vomit", "diarrhoea", "diarrhea", "allerg", "anaphyla",
@@ -167,8 +170,8 @@ class Service:
             if get_reply:                                  # keep what the team wrote, for the shadow comparison
                 try:
                     fields["human_reply"] = get_reply(r["source_id"])
-                except Exception:
-                    pass
+                except Exception as e:
+                    log.info("Couldn't read the team's reply to %s: %s", r["source_id"], type(e).__name__)
             self.db.update(r["id"], status="replied_on_google", reasons=[], error=None, **fields)
             self.db.log(r["id"], "replied_on_google", "answered or removed on Google; dropped from the queue")
             dropped += 1
@@ -211,8 +214,8 @@ class Service:
             try:
                 import requests
                 requests.get(url, timeout=10)
-            except Exception:
-                pass
+            except Exception as e:
+                log.warning("Heartbeat ping failed: %s", type(e).__name__)
 
     def remind_unattended(self):
         """An urgent review nobody has picked up is announced a second time."""
@@ -287,6 +290,7 @@ class Service:
             why = friendly_error(e)
             rid = self.db.insert(**rv, status="needs_human", reasons=[why], draft="", urgent=urgent, would_auto=0)
             self.db.log(rid, "draft_error", repr(e))
+            log.warning("Drafting failed for review %s: %s", rid, why)
             self._alert(rid, rv, [why], urgent)
             return rid
 
@@ -378,6 +382,7 @@ class Service:
         except Exception as e:
             self.db.update(r["id"], status="error", error=str(e))
             self.db.log(r["id"], "post_error", str(e))
+            log.error("Posting the reply to review %s failed: %s", r["id"], e)
             return 0
 
     # ---- human actions --------------------------------------------------------

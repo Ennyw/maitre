@@ -1,7 +1,10 @@
 """Alerts to people: email, Telegram and Slack. Never allowed to break review processing."""
+import logging
 import os
 import smtplib
 from email.message import EmailMessage
+
+log = logging.getLogger("maitre.notify")
 
 
 def dashboard_url(cfg):
@@ -32,7 +35,7 @@ def send_alert(cfg, subject, body):
                 s.send_message(m)
             ok.append("email")
         except Exception as e:
-            print("[notify] email failed:", type(e).__name__)
+            log.warning("Email alert failed: %s", type(e).__name__)
     if n.get("telegram_enabled"):
         try:
             tok = os.environ.get(n.get("telegram_token_env") or "TELEGRAM_BOT_TOKEN", "")
@@ -43,14 +46,14 @@ def send_alert(cfg, subject, body):
             r.raise_for_status()
             ok.append("telegram")
         except Exception as e:
-            print("[notify] telegram failed:", type(e).__name__)   # the URL holds the bot token; never print it
+            log.warning("Telegram alert failed: %s", type(e).__name__)   # the URL holds the bot token; never print it
     if n.get("slack_enabled"):
         try:
             hook = os.environ.get(n.get("slack_webhook_env") or "SLACK_WEBHOOK_URL", "")
             requests.post(hook, json={"text": ("*" + subject + "*\n" + body)[:3900]}, timeout=20).raise_for_status()
             ok.append("slack")
         except Exception as e:
-            print("[notify] slack failed:", type(e).__name__)
+            log.warning("Slack alert failed: %s", type(e).__name__)
     return ok
 
 

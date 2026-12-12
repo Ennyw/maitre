@@ -4,6 +4,7 @@ running in the background. Closing the window hides it; Quit in the tray menu st
     maitre-app            show the window
     maitre-app --hidden   start in the tray only (used at login)
 """
+import logging
 import os
 import sys
 import threading
@@ -144,7 +145,7 @@ def main():
     try:
         server, url, svc = srv.start()
     except OSError as e:
-        print("Could not start:", e)
+        logging.getLogger("maitre.desktop").error("Could not start: %s", e)
         webbrowser.open(f"http://127.0.0.1:{os.environ.get('MAITRE_PORT') or 8080}")
         return
     threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -215,7 +216,7 @@ def main():
             try:
                 update_cycle(icon)
             except Exception as e:
-                print("[update] error:", type(e).__name__)
+                logging.getLogger("maitre.desktop").warning("Update check failed: %s", type(e).__name__)
             waiting = "when you close the window" in updater.STATE["status"]
             time.sleep(600 if waiting else 6 * 3600)
 
@@ -248,7 +249,7 @@ def main():
                     icon.notify(f"{n} review{'s' if n != 1 else ''} need{'' if n != 1 else 's'} a person. Click the tray icon to open.", NAME)
                 seen = n
             except Exception as e:
-                print("[tray] error:", e)
+                logging.getLogger("maitre.desktop").warning("Tray error: %s", e)
             time.sleep(20)
 
     if not hidden:

@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import random
 import re
@@ -250,7 +251,7 @@ def make_generator(cfg):
         try:
             return ClaudeGenerator(cfg)
         except Exception as e:
-            print(f"[generator] Claude unavailable ({e}); using offline fallback")
+            logging.getLogger("maitre.generator").warning("Claude unavailable (%s); using simple templates", e)
     elif p in PRESETS:
         return OpenAICompatGenerator(cfg)
     return OfflineGenerator(cfg)
