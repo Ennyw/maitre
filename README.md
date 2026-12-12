@@ -90,7 +90,17 @@ No repository download needed.
 - **An AI key** from a provider you choose (see [Choosing the AI](#choosing-the-ai-settings--ai)). Some offer a free key, which is theirs to give, not Maitre's.
 - **A way to read your reviews.** Paste them in or import a CSV export (no key needed), or connect the Google Business Profile API (a one-off setup in Google Cloud, with Google approving access).
 
-**Windows app** (recommended). Download `Maitre-Setup.exe` with the button above, or from the [latest release](https://github.com/Ennyw/maitre/releases/latest), and run it. No admin rights needed. Maitre lives in the system tray by the clock, starts at login and keeps checking for reviews in the background. A red number on the tray icon shows how many reviews need a person, and Windows pops a notification when new ones arrive. Click the icon to open the window, or right-click it for *Check reviews now* and *Quit*. It idles at about 55 MB of memory, and the window only uses more while it is open. Windows may show a "Windows protected your PC" screen because the app is not code-signed yet: click *More info*, then *Run anyway*.
+**Windows app** (recommended). Download `Maitre-Setup.exe` with the button above, or from the [latest release](https://github.com/Ennyw/maitre/releases/latest), and run it. It installs for your user only, so it needs no admin rights. Maitre lives in the system tray by the clock, starts at login and keeps checking for reviews in the background. A red number on the tray icon shows how many reviews need a person, and Windows pops a notification when new ones arrive. Click the icon to open the window, or right-click it for *Check reviews now* and *Quit*. It idles at about 55 MB of memory, and the window only uses more while it is open.
+
+**Portable zip** (no installer). Download `Maitre-Portable.zip` from the [latest release](https://github.com/Ennyw/maitre/releases/latest), unzip the whole folder somewhere such as *Documents*, and double-click `Maitre.exe`. It is the same app without an installer. It doesn't update itself, and *READ ME FIRST.txt* inside explains how to update it. The *Source code (zip)* that GitHub lists under every release is the raw code, which needs Python. It is not the app.
+
+**If Windows stops it.** Maitre is not code-signed yet, so:
+
+- *"Windows protected your PC"*: click *More info*, then *Run anyway*.
+- *"This app has been blocked by your system administrator"*, or no *Run anyway* button: this is usually a work PC whose IT policy only allows approved programs. Please don't try to get around it. Ask IT to approve Maitre, and give them the release page and its `SHA256SUMS.txt`, which lists each file's checksum so they can check the download. A signed release would fix this for most people: see [docs/code-signing.md](docs/code-signing.md).
+- The browser warns that the download *"isn't commonly downloaded"*: choose *Keep*. Every new version starts with no download history, until enough people have downloaded it.
+
+Each release is built and tested by GitHub Actions from the tagged code. The installer and the portable zip are both installed and started on a clean Windows machine before they are published.
 
 **Windows PowerShell installer** (no app, runs in the background without a tray icon; installs Python if missing, no admin rights, no git):
 
@@ -109,7 +119,7 @@ maitre
 
 It opens your browser on `http://127.0.0.1:8080`. Update with `pipx upgrade maitre`. (`pip install` works too.)
 
-**From source** (to change the code): clone the repo and run `start.bat` on Windows, or `pip install -e .` and `maitre` elsewhere.
+**From source** (to change the code): clone the repo, or unzip *Source code (zip)*, and run `start.bat` on Windows (it needs [Python 3.10+](https://www.python.org/downloads/)), or `pip install -e .` and `maitre` elsewhere.
 
 The setup guide does the rest. Maitre keeps a daily backup of your reviews and settings (not your keys) in the `backups` folder inside the data folder, and *Settings > Diagnostics* shows its health and any recent problems. Everything Maitre stores (settings, keys, reviews, the Google sign-in) goes in one data folder: `~/.maitre` for the app and for pip/pipx, the project folder from a clone.
 

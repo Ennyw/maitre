@@ -77,6 +77,20 @@ class T(unittest.TestCase):
         self.assertTrue(downloaded and applied)
         self.assertIn("Installing", msg)
 
+    def test_the_portable_copy_is_told_but_never_installs(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as d:
+            exe = Path(d, "Maitre.exe")
+            exe.write_bytes(b"")
+            with mock.patch.object(sys, "frozen", True, create=True), mock.patch.object(sys, "executable", str(exe)):
+                self.assertFalse(updater.is_portable())
+                Path(d, "portable.txt").write_text("portable")
+                self.assertTrue(updater.is_portable())
+                msg, downloaded, applied = self.run_once()
+        self.assertFalse(downloaded or applied)
+        self.assertIn("Maitre-Portable.zip", msg)
+
     def test_never_interrupts_an_open_window(self):
         msg, downloaded, applied = self.run_once(window_open=True)
         self.assertFalse(applied)

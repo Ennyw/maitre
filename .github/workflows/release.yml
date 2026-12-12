@@ -3,7 +3,8 @@ on:
   push:
     tags: ["v*"]
   pull_request:
-    paths: ["packaging/**", "pyproject.toml", ".github/workflows/release.yml"]
+    paths: ["packaging/**", "pyproject.toml", ".github/workflows/release.yml", "install.ps1", "start.bat",
+            "maitre/desktop.py", "maitre/selftest.py", "maitre/updater.py"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,10 +33,78 @@ jobs:
         run: |
           $v = python -c "import maitre;print(maitre.__version__)"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" packaging\maitre.iss
+      - name: Build the portable zip
+        shell: pwsh
+        run: |
+          $stage = "dist\portable\Maitre"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item -Recurse dist\Maitre\* $stage
+          Set-Content "$stage\portable.txt" "This copy of Maitre was unzipped, not installed. It updates by hand: see READ ME FIRST.txt."
+          Copy-Item "packaging\READ ME FIRST.txt" $stage
+          Compress-Archive -Path dist\portable\Maitre -DestinationPath dist\Maitre-Portable.zip -Force
+      - name: Checksums
+        shell: pwsh
+        run: |
+          Push-Location dist
+          Get-FileHash Maitre-Setup.exe, Maitre-Portable.zip -Algorithm SHA256 |
+            ForEach-Object { "{0}  {1}" -f $_.Hash.ToLower(), (Split-Path $_.Path -Leaf) } |
+            Set-Content SHA256SUMS.txt -Encoding ascii
+          Get-Content SHA256SUMS.txt
+          Pop-Location
+      - name: Test the portable zip as a downloaded file
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\Maitre-Portable.zip"
+          Copy-Item dist\Maitre-Portable.zip $zip
+          # Mark it as downloaded from the internet, as a browser would.
+          Set-Content -Path $zip -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
+          Unblock-File $zip
+          $dir = "$env:RUNNER_TEMP\portable test"          # a space in the path on purpose
+          Expand-Archive $zip -DestinationPath $dir -Force
+          $exe = Join-Path $dir "Maitre\Maitre.exe"
+          if (-not (Test-Path (Join-Path $dir "Maitre\portable.txt"))) { throw "portable.txt missing" }
+          $report = "$env:RUNNER_TEMP\portable-report.txt"
+          $p = Start-Process $exe -ArgumentList "--self-test", "`"$report`"" -Wait -PassThru
+          Get-Content $report
+          if ($p.ExitCode -ne 0) { throw "Portable self-test failed ($($p.ExitCode))" }
+      - name: Test the installer (silent, per-user, then uninstall)
+        shell: pwsh
+        run: |
+          $log = "$env:RUNNER_TEMP\setup.log"
+          $p = Start-Process dist\Maitre-Setup.exe -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/LOG=`"$log`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { Get-Content $log -Tail 40; throw "Installer failed ($($p.ExitCode))" }
+          $app = Join-Path $env:LOCALAPPDATA "Programs\Maitre"
+          $exe = Join-Path $app "Maitre.exe"
+          if (-not (Test-Path $exe)) { throw "Maitre.exe not installed under $app" }
+          if (Test-Path (Join-Path $app "portable.txt")) { throw "The installed copy must not be marked portable" }
+          $run = Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run" -Name Maitre -ErrorAction SilentlyContinue
+          if (-not $run) { throw "Start-at-login entry missing" }
+          Start-Sleep 5                                     # the silent install starts the tray app; let it settle
+          $report = "$env:RUNNER_TEMP\installed-report.txt"
+          $t = Start-Process $exe -ArgumentList "--self-test", "`"$report`"" -Wait -PassThru
+          Get-Content $report
+          if ($t.ExitCode -ne 0) { throw "Installed self-test failed ($($t.ExitCode))" }
+          Get-Process Maitre -ErrorAction SilentlyContinue | Stop-Process -Force
+          $u = Start-Process (Join-Path $app "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+          Start-Sleep 3
+          if ($u.ExitCode -ne 0 -or (Test-Path $exe)) { throw "Uninstall did not remove Maitre" }
+      - name: Test the PowerShell installer from this checkout
+        shell: pwsh
+        run: |
+          $env:MAITRE_INSTALL_SOURCE = (Get-Location).Path
+          $env:MAITRE_INSTALL_NO_START = "1"
+          powershell -NoProfile -ExecutionPolicy Bypass -File install.ps1
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 failed" }
+          $py = Join-Path $env:LOCALAPPDATA "Maitre\venv\Scripts\python.exe"
+          & $py -c "import maitre.server, maitre.selftest; print('installed', __import__('maitre').__version__)"
+          if ($LASTEXITCODE -ne 0) { throw "install.ps1 left a broken install" }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Maitre-Setup
-          path: dist/Maitre-Setup.exe
+          path: |
+            dist/Maitre-Setup.exe
+            dist/Maitre-Portable.zip
+            dist/SHA256SUMS.txt
 
   publish:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -50,4 +119,7 @@ jobs:
           path: dist
       - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
-          files: dist/Maitre-Setup.exe
+          files: |
+            dist/Maitre-Setup.exe
+            dist/Maitre-Portable.zip
+            dist/SHA256SUMS.txt

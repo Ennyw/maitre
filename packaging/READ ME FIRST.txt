@@ -1,0 +1,25 @@
+MAITRE (portable copy)
+======================
+
+1. Unzip this whole folder somewhere you can write to, for example Documents\Maitre.
+   Do not run Maitre.exe from inside the zip: Windows runs it from a temporary folder and it will not start properly.
+2. Double-click Maitre.exe. Maitre appears in the system tray by the clock, and its window opens.
+3. To start Maitre when you log in, right-click the tray icon and tick 'Start with Windows'.
+
+IF WINDOWS STOPS IT
+- 'Windows protected your PC': click More info, then Run anyway. Maitre is not code-signed yet, so Windows
+  doesn't recognise it.
+- If there is no Run anyway button, or a message says your organisation blocked the app, your IT team's policy
+  stops unsigned programs. Please don't try to get around that. Ask IT to allow Maitre, and give them the
+  release page and the SHA256SUMS.txt file from the same release so they can check the download.
+- Before unzipping, you can right-click the zip, choose Properties and tick Unblock. That stops Windows asking about
+  every file inside.
+
+YOUR DATA
+Settings, keys and reviews are kept in your user folder (%USERPROFILE%\.maitre), not in this folder. So you can
+delete this folder or replace it with a newer version without losing anything, and moving to the installer later
+keeps everything too.
+
+UPDATING
+The portable copy never updates itself. When Maitre says a new version is out, quit it from the tray, download
+Maitre-Portable.zip from https://github.com/Ennyw/maitre/releases/latest and replace this folder.
