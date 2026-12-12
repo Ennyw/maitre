@@ -44,6 +44,21 @@
   </section>
   {% endif %}
 
+  {% if clean and clean|length > 1 %}
+  <details class="card bulk">
+    <summary><span class="bi">{{ ic('check') }}</span><span><b>{{ clean|length }} replies are safe to send</b><small>Nothing was flagged in these reviews or their drafts. Check them and send in one go.</small></span><span class="btn">Review them</span></summary>
+    <form method=post action="/review/approve-clean">
+      <ul>{% for r in clean %}
+        <li><label><input type=checkbox name=ids value="{{ r.id }}" checked>
+          <span><b>{{ r.reviewer or 'Anonymous' }} · {{ r.rating }}★</b> <small>{{ (r.text or 'Rating only')|truncate(90, True, '…') }}</small>
+          <em>{{ r.draft|truncate(220, True, '…') }}</em></span></label></li>{% endfor %}
+      </ul>
+      <div class="acts"><button class="btn pri" onclick="return confirm('Send the ticked replies now? They are posted publicly as written.')">{{ ic('check') }}<span>Send the ticked replies</span></button>
+        <small style="color:var(--muted)">To change a reply, untick it and edit it in the inbox below.</small></div>
+    </form>
+  </details>
+  {% endif %}
+
   {% if reviews %}
   <div class="inbox" id="inbox">
     <nav class="rows" aria-label="Reviews">
@@ -147,4 +162,20 @@
     {% endif %}
   </div>
   {% endif %}
+<style>
+.bulk{padding:0;margin-bottom:18px}
+.bulk summary{display:flex;gap:12px;align-items:center;padding:14px 18px;cursor:pointer;list-style:none}
+.bulk summary::-webkit-details-marker{display:none}
+.bulk summary>span:nth-child(2){display:flex;flex-direction:column;flex:1}
+.bulk summary small{color:var(--muted)}
+.bulk .bi{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--tint);color:var(--accent);flex:0 0 auto}
+.bulk[open] summary .btn{display:none}
+.bulk form{padding:0 18px 16px}
+.bulk ul{list-style:none;margin:0 0 12px;padding:0;max-height:420px;overflow:auto}
+.bulk li{border-top:1px solid var(--line);padding:10px 0}
+.bulk label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.bulk label input{margin-top:4px}
+.bulk label small{color:var(--muted)}
+.bulk label em{display:block;font-style:normal;margin-top:4px}
+</style>
 {% endblock %}

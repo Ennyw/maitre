@@ -5,6 +5,10 @@
 - Phone: pair a phone in Settings > Phone (QR code, one-time code) and approve, edit or skip replies from it.
   It installs to the home screen as a web app. The phone reaches the PC over an https address you control
   (Tailscale Serve is the simple route). Paired phones see only the phone pages, and each can be removed.
+- **Send the safe ones together.** When replies wait only because a person approves every reply, the inbox offers
+  them as one list (nothing flagged, a draft ready, not urgent). Untick any you want to change, then send the rest in
+  one go. Each is checked again before it is sent.
+
 - **What left this PC.** Settings > What left this PC lists every connection Maitre makes to another computer:
   which service, what kind of data goes there, how often and whether it worked. Only the address, size and result
   are recorded, never the content, path or query string. The newest 2,000 are kept in `egress.jsonl`.
