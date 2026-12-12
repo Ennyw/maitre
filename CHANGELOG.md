@@ -18,6 +18,7 @@
 - A review can no longer break out of its place in the AI prompt.
 - On a server: the forgotten-password reset is off, Google sign-in requires https, and `MAITRE_BEHIND_PROXY`
   supports a reverse proxy.
+- The web routes are split from one 900-line file into an area per module under `maitre/web/`.
 
 ## 0.2.13 and earlier
 
