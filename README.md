@@ -8,7 +8,7 @@ Happy reviews get answered. Anything sensitive waits for a person.
 Runs on your own Windows PC. No subscription and no account with us. Maitre has no server: your reviews go only to the AI provider you choose.
 
 [![Download for Windows](https://img.shields.io/badge/%E2%AC%87%20Download%20for%20Windows-Maitre--Setup.exe-111111?style=for-the-badge)](https://github.com/Ennyw/maitre/releases/latest/download/Maitre-Setup.exe)
-[![Watch the demo](https://img.shields.io/badge/%E2%96%B6%20Watch%20the%202%20minute%20demo-555555?style=for-the-badge)](docs/Maitre-demo.mp4)
+[![Watch the video](https://img.shields.io/badge/%E2%96%B6%20Watch%20the%2040%20second%20video-555555?style=for-the-badge)](docs/Maitre-video.mp4)
 
 [![tests](https://github.com/Ennyw/maitre/actions/workflows/ci.yml/badge.svg)](https://github.com/Ennyw/maitre/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.10%2B-black)
@@ -34,9 +34,9 @@ Built first for restaurants and pubs. Setup also offers hotels and B&Bs, salons 
 
 ## See it in action
 
-<a href="docs/Maitre-demo.mp4"><img src="docs/img/demo-poster.png" alt="Play the 2 minute Maitre demo video" width="720"></a>
+<a href="docs/Maitre-video.mp4"><img src="docs/img/video-preview.gif" alt="A 40 second Maitre video: happy reviews get answered, sensitive ones are held for a person, a reply is drafted in your own voice, then a tour of the inbox, Insights, Regulars and Shadow check" width="720"></a>
 
-A 2 minute walkthrough with made-up reviews: setup, the quiet tray app, automatic replies, risky reviews held back, and insights. It was recorded before the two-pane inbox and the Regulars page, so those look different now. Demo data only.
+Maitre in 40 seconds: happy reviews answered, sensitive ones held for a person, a reply drafted in your own voice, and a quick tour of the app. Click for the full-quality video. Made-up reviews only.
 
 ## Why Maitre
 
