@@ -36,7 +36,7 @@ Built first for restaurants and pubs. Setup also offers hotels and B&Bs, salons 
 
 <a href="docs/Maitre-video.mp4"><img src="docs/img/video-preview.gif" alt="A 40 second Maitre video: happy reviews get answered, sensitive ones are held for a person, a reply is drafted in your own voice, then a tour of the inbox, Insights, Regulars and Shadow check" width="720"></a>
 
-Maitre in 40 seconds: happy reviews answered, sensitive ones held for a person, a reply drafted in your own voice, and a quick tour of the app. Click for the full-quality video. Made-up reviews only.
+Maitre in 40 seconds: happy reviews answered, sensitive ones held for a person, a reply drafted in your own voice, and a quick tour of the app. Click for the full video, with music. Made-up reviews only.
 
 ## Why Maitre
 
