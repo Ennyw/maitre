@@ -1,0 +1,34 @@
+name: Something went wrong
+description: Maitre did something unexpected, or didn't do something it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please don't paste real guest names, review text you'd rather keep private,
+        API keys or your `.env` file. "A 2-star review about slow service" is enough.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what Maitre did instead.
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Installing, First run, Getting reviews in, Drafting replies, Approving and posting, Phone, Settings, Something else]
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your setup
+      placeholder: Windows 11, installer v0.2.13, AI provider
+  - type: textarea
+    id: output
+    attributes:
+      label: Error text
+      description: Anything Maitre showed, or wrote to its log.
+      render: text
