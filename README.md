@@ -102,6 +102,8 @@ No repository download needed.
 - *"This app has been blocked by your system administrator"*, or no *Run anyway* button: this is usually a work PC whose IT policy only allows approved programs. Please don't try to get around it. Ask IT to approve Maitre, and give them the release page and its `SHA256SUMS.txt`, which lists each file's checksum so they can check the download. A signed release would fix this for most people: see [docs/code-signing.md](docs/code-signing.md).
 - The browser warns that the download *"isn't commonly downloaded"*: choose *Keep*. Every new version starts with no download history, until enough people have downloaded it.
 
+Something else not working? [docs/troubleshooting.md](docs/troubleshooting.md) covers the problems a first install can hit: the app not opening, the AI key being rejected and reviews not appearing.
+
 Each release is built and tested by GitHub Actions from the tagged code. The installer and the portable zip are both installed and started on a clean Windows machine before they are published.
 
 **Windows PowerShell installer** (no app, runs in the background without a tray icon; installs Python if missing, no admin rights, no git):

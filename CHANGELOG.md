@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `docs/troubleshooting.md`: what to do when Windows blocks the install, the app doesn't open, the AI key is
+  rejected, reviews don't appear or replies aren't posted. Linked from the README's Install section.
 - **Safety: questions, other languages and text aimed at the AI are now held by code, not the AI.** A review
   with a question mark, one in another language or script, or wording like "ignore your instructions", "reply
   with" or "dear AI" now always waits for a person, even if the AI says all is well. Before, these depended on the
