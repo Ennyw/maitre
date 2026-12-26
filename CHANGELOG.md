@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Insights shows how often drafts get changed.** When someone edits a draft before approving it, Maitre now
+  counts it (spacing-only changes don't count) and the Insights page and weekly summary show the share of approved
+  drafts that were changed. Each change is also written to the review's history.
 - **Fix: Claude calls were missing from "What left this PC".** Current releases of the Claude SDK send requests
   through `httpx2` instead of `httpx`, so the record never saw them. Maitre now records calls through either library,
   sync and async, and a test makes a real Claude SDK call to check it.

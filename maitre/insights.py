@@ -37,6 +37,21 @@ def _hours(rs):
     return round(median(out), 1) if out else None
 
 
+def was_edited(r):
+    """True when a person changed Maitre's draft before it was posted. Replies written from scratch (no draft)
+    and replies Maitre posted by itself don't count either way."""
+    draft, final = " ".join((r.get("draft") or "").split()), " ".join((r.get("final_reply") or "").split())
+    return bool(draft and final and draft != final)
+
+
+def _edits(rs):
+    """How often the team changes the draft before posting it: the clearest sign of whether drafts sound right."""
+    posted = [r for r in rs if r.get("posted_by") == "human" and r.get("status") in ("posted", "dry_run_posted")
+              and (r.get("draft") or "").strip()]
+    edited = sum(1 for r in posted if was_edited(r))
+    return dict(posted=len(posted), edited=edited, pct=round(100 * edited / len(posted)) if posted else None)
+
+
 def _avg(rs):
     rated = [r["rating"] for r in rs if r.get("rating")]
     return round(sum(rated) / len(rated), 1) if rated else None
@@ -71,6 +86,7 @@ def build(reviews, weeks=8, today=None):
                 delta=round(avg_now - avg_prev, 1) if avg_now is not None and avg_prev is not None else None,
                 low_now=sum(1 for r in this if (r.get("rating") or 5) <= 3),
                 response_hours=_hours([r for w in (this, last) for r in w]),
+                edits=_edits([r for w in buckets.values() for r in w]),
                 complaints=topics, praise=praise, any=bool(sum(w["n"] for w in rows)))
 
 
@@ -85,6 +101,9 @@ def digest_text(ins, name):
         lines.append(f"Average rating {ins['avg_now']}{trend}. {ins['low_now']} of 3 stars or less.")
     if ins["response_hours"] is not None:
         lines.append(f"Typical time to reply: {ins['response_hours']} hours.")
+    e = ins.get("edits") or {}
+    if e.get("posted"):
+        lines.append(f"Drafts changed before posting: {e['edited']} of {e['posted']} ({e['pct']}%).")
     if ins["complaints"]:
         lines.append("")
         lines.append("What guests were unhappy about:")

@@ -73,6 +73,15 @@
       {% else %}<p class="sub">Nothing yet this week.</p>{% endfor %}
     </section>
   </div>
+  {% set e = ins.edits %}
+  <section class="card sec" aria-labelledby="ed">
+    <h3 id="ed">Drafts your team changed</h3>
+    {% if e.posted %}
+    <p style="display:flex;gap:10px;align-items:baseline;margin:8px 0"><b class="num" style="font-size:24px">{{ e.pct }}%</b>
+      <span>{{ e.edited }} of {{ e.posted }} replies a person approved in the last {{ ins.rows|length }} weeks were changed before posting.</span></p>
+    <p class="sub">{% if e.pct >= 50 %}Most drafts get changed. Maitre learns from each change, and adding a few past replies under Settings, Voice helps it catch up faster.{% elif e.pct > 0 %}Maitre learns from each change, so this should fall over time.{% else %}Every approved draft went out as written.{% endif %}</p>
+    {% else %}<p class="sub">Once someone approves a draft, this shows how often the team changes it before posting.</p>{% endif %}
+  </section>
   <p class="sub">A summary like this can be sent to you every Monday morning. Turn it on under Settings, Alerts.</p>
   {% endif %}
 {% endblock %}
