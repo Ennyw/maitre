@@ -44,4 +44,9 @@ jobs:
           python-version: "3.12"
       - run: pip install pip-audit
       - name: Known vulnerabilities in the locked Windows app dependencies
-        run: pip-audit --disable-pip -r packaging/requirements-windows.txt
+        # Ignored, with a reason each. Remove an entry once a fixed version exists (Dependabot will offer it).
+        # GHSA-rr9w-vmjp-9cg9 / CVE-2026-137940: Pillow ImageMath divide overflow, no fixed release yet. Maitre only
+        # uses Pillow to draw its own tray icon and never opens images from outside, nor calls ImageMath.
+        run: >-
+          pip-audit --disable-pip -r packaging/requirements-windows.txt
+          --ignore-vuln GHSA-rr9w-vmjp-9cg9 --ignore-vuln CVE-2026-137940
