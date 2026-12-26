@@ -4,6 +4,16 @@
 
 - `docs/troubleshooting.md`: what to do when Windows blocks the install, the app doesn't open, the AI key is
   rejected, reviews don't appear or replies aren't posted. Linked from the README's Install section.
+- **Safety: questions, other languages and text aimed at the AI are now held by code, not the AI.** A review
+  with a question mark, one in another language or script, or wording like "ignore your instructions", "reply
+  with" or "dear AI" now always waits for a person, even if the AI says all is well. Before, these depended on the
+  AI noticing. None of the 30 clean reviews in the built-in test set is held by the new checks.
+- **Insights shows how often drafts get changed.** When someone edits a draft before approving it, Maitre now
+  counts it (spacing-only changes don't count) and the Insights page and weekly summary show the share of approved
+  drafts that were changed. Each change is also written to the review's history.
+- **Fix: Claude calls were missing from "What left this PC".** Current releases of the Claude SDK send requests
+  through `httpx2` instead of `httpx`, so the record never saw them. Maitre now records calls through either library,
+  sync and async, and a test makes a real Claude SDK call to check it.
 
 - **Names stay on your PC.** Before a review goes to an AI on the internet, Maitre replaces the reviewer's name,
   staff names you list, email addresses and phone numbers with placeholders such as [GUEST], and puts the real words

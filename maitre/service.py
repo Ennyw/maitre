@@ -398,8 +398,9 @@ class Service:
     def _learn_edit(self, r, text):
         """When the team changes a draft, remember the change so later drafts sound more like them."""
         draft, final = (r.get("draft") or "").strip(), (text or "").strip()
-        if draft and final and draft != final:
+        if draft and final and " ".join(draft.split()) != " ".join(final.split()):
             self.db.add_example("edit", final, r.get("text") or "", draft)
+            self.db.log(r["id"], "edited", f"{len(draft)} -> {len(final)} characters")
 
     def approve(self, rid, text):
         r = self.db.get(rid)
