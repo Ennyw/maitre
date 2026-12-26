@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `docs/troubleshooting.md`: what to do when Windows blocks the install, the app doesn't open, the AI key is
+  rejected, reviews don't appear or replies aren't posted. Linked from the README's Install section.
+
 - **Names stay on your PC.** Before a review goes to an AI on the internet, Maitre replaces the reviewer's name,
   staff names you list, email addresses and phone numbers with placeholders such as [GUEST], and puts the real words
   back in the draft. Earlier guests' names in style examples are hidden too. On by default; Settings > AI turns it
