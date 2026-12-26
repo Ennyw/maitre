@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Fix: Claude calls were missing from "What left this PC".** Current releases of the Claude SDK send requests
+  through `httpx2` instead of `httpx`, so the record never saw them. Maitre now records calls through either library,
+  sync and async, and a test makes a real Claude SDK call to check it.
+
 - **Names stay on your PC.** Before a review goes to an AI on the internet, Maitre replaces the reviewer's name,
   staff names you list, email addresses and phone numbers with placeholders such as [GUEST], and puts the real words
   back in the draft. Earlier guests' names in style examples are hidden too. On by default; Settings > AI turns it

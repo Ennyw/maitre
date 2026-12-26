@@ -1,6 +1,6 @@
 """What left this PC: a record of every connection Maitre makes to another computer.
 
-install() hooks the libraries every outgoing call goes through (requests, httpx under the Claude SDK, and smtplib
+install() hooks the libraries every outgoing call goes through (requests, httpx or httpx2 under the Claude SDK, and smtplib
 for email alerts), so a new feature can't forget to log itself. Each entry keeps only the host, what that service
 is for, what kind of data goes there, the size sent and whether it worked. Never the body, the path or the query
 string, because those can hold review text, tokens or keys (a Telegram bot token is part of its URL path).
@@ -193,19 +193,36 @@ def _hook_requests():
     requests.Session.send = send
 
 
-def _hook_httpx():
+# The Claude SDK has moved from httpx to its fork httpx2; other libraries may still bring httpx. Hook whichever exist.
+HTTPX_MODULES = ("httpx", "httpx2")
+
+
+def _request_size(request):
     try:
-        import httpx
-    except ImportError:
+        return len(request.content)
+    except Exception:
+        return 0     # a streamed body: size unknown
+
+
+def _hook_httpx():
+    import importlib
+    for name in HTTPX_MODULES:
+        try:
+            mod = importlib.import_module(name)
+        except ImportError:
+            continue
+        _hook_httpx_client(mod.Client)
+        if hasattr(mod, "AsyncClient"):
+            _hook_httpx_async(mod.AsyncClient)
+
+
+def _hook_httpx_client(cls):
+    if getattr(cls.send, "_maitre_egress", False):
         return
-    orig = httpx.Client.send
+    orig = cls.send
 
     def send(self, request, **kw):
-        host = request.url.host
-        try:
-            size = len(request.content)
-        except Exception:
-            size = 0
+        host, size = request.url.host, _request_size(request)
         try:
             r = orig(self, request, **kw)
         except Exception as e:
@@ -214,7 +231,27 @@ def _hook_httpx():
         record(host, request.method, size, ok=r.status_code < 400, status=r.status_code)
         return r
 
-    httpx.Client.send = send
+    send._maitre_egress = True
+    cls.send = send
+
+
+def _hook_httpx_async(cls):
+    if getattr(cls.send, "_maitre_egress", False):
+        return
+    orig = cls.send
+
+    async def send(self, request, **kw):
+        host, size = request.url.host, _request_size(request)
+        try:
+            r = await orig(self, request, **kw)
+        except Exception as e:
+            record(host, request.method, size, ok=False, status=type(e).__name__)
+            raise
+        record(host, request.method, size, ok=r.status_code < 400, status=r.status_code)
+        return r
+
+    send._maitre_egress = True
+    cls.send = send
 
 
 def _hook_smtp():
