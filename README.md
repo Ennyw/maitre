@@ -49,6 +49,7 @@ Answering reviews matters for local search and for customers, but it is slow, re
 | **Newest, unreplied first** | Only reviews nobody has answered are handled, and Maitre re-checks just before posting so it can never overwrite a reply. |
 | **Safe by default** | A person approves every reply, and a test mode keeps anything from posting until you switch it on. |
 | **Free software, your own AI** | Maitre itself costs nothing: no subscription, no per-review fee, no account with us. It runs on an AI key you supply (Gemini, Claude, Groq, a model on your own PC, or any OpenAI-style server). Some providers give a free key, others charge a fraction of a penny per reply. That bill, if any, is theirs. |
+| **Shows off the good ones** | Turn a great review into a poster, a square post or a story in your colours, using only words the guest wrote. |
 | **White-label** | Black and white out of the box. Pick two colours in Settings and the whole interface follows. Light and dark mode included. |
 
 ## Screenshots
@@ -65,6 +66,9 @@ Answering reviews matters for local search and for customers, but it is slow, re
 <tr>
 <td width="50%"><img src="docs/img/regulars.png" alt="Regulars"><br><sub><b>Regulars.</b> Who keeps coming back, who was usually happy and now isn't, and what they praise or complain about.</sub></td>
 <td width="50%"><img src="docs/img/dashboard-dark.png" alt="The dashboard in dark mode"><br><sub><b>Light and dark mode,</b> and your own two brand colours.</sub></td>
+</tr>
+<tr>
+<td colspan="2"><img src="docs/img/posters.png" alt="Posters: a review as a bold red poster, with four looks, colours and sizes to choose from"><br><sub><b>Posters.</b> A great review becomes something for the wall or Instagram, in your colours and the guest's own words.</sub></td>
 </tr>
 </table>
 

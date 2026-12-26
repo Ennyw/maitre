@@ -122,6 +122,7 @@ def _follow_theme(win):
 def window_main(url):
     """Runs in its own short-lived process, so the browser engine only uses memory while the window is open."""
     import webview
+    webview.settings["ALLOW_DOWNLOADS"] = True          # posters and the spreadsheet; off by default in pywebview
     win = webview.create_window(NAME, url, width=1280, height=860, min_size=(900, 600))
     webview.start(_follow_theme, win)
 
