@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Insights shows how often drafts get changed.** When someone edits a draft before approving it, Maitre now
+  counts it (spacing-only changes don't count) and the Insights page and weekly summary show the share of approved
+  drafts that were changed. Each change is also written to the review's history.
+
 - **Names stay on your PC.** Before a review goes to an AI on the internet, Maitre replaces the reviewer's name,
   staff names you list, email addresses and phone numbers with placeholders such as [GUEST], and puts the real words
   back in the draft. Earlier guests' names in style examples are hidden too. On by default; Settings > AI turns it
