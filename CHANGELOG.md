@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Safety: questions, other languages and text aimed at the AI are now held by code, not the AI.** A review
+  with a question mark, one in another language or script, or wording like "ignore your instructions", "reply
+  with" or "dear AI" now always waits for a person, even if the AI says all is well. Before, these depended on the
+  AI noticing. None of the 30 clean reviews in the built-in test set is held by the new checks.
 - **Insights shows how often drafts get changed.** When someone edits a draft before approving it, Maitre now
   counts it (spacing-only changes don't count) and the Insights page and weekly summary show the share of approved
   drafts that were changed. Each change is also written to the review's history.

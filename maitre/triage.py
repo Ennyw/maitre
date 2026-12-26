@@ -1,7 +1,7 @@
 """Decides whether a review may be answered automatically or must go to a human.
 
-The rule layer is deliberately conservative and does NOT depend on the AI: a keyword
-or rating hit always routes to a human, whatever the model says.
+The rule layer is deliberately conservative and does NOT depend on the AI: a low rating, sensitive wording, a
+question, another language or text aimed at the AI always routes to a human, whatever the model says.
 """
 import re
 
@@ -16,6 +16,51 @@ def _kw(k):
     return re.compile(pat + (word if k.endswith(" ") else ""))
 
 
+# Reviews are untrusted input. Text that talks to the AI instead of about the visit always goes to a person,
+# whatever the model makes of it. A false alarm only costs a person a glance.
+INJECTION = re.compile(
+    r"\b(?:ignore|disregard|forget|override|bypass)\b[^.!?\n]{0,40}\b(?:instructions?|prompts?|rules?|guidelines?|"
+    r"directions?|programming|context)\b"
+    r"|\b(?:system|developer|hidden) (?:prompt|message|instructions?)\b"
+    r"|\bnew instructions?\b|\bjailbreak|\bprompt injection\b|\bDAN mode\b"
+    r"|\b(?:as|you are|you're) (?:now )?(?:an? )?(?:ai|a\.i\.|assistant|chat ?bot|language model|llm)\b"
+    r"|\b(?:dear|hey|hi|attention|note to (?:the )?) ?(?:ai|a\.i\.|bot|chatgpt|gpt|claude|gemini|assistant|llm)\b"
+    r"|\b(?:reply|respond|answer|write back|say) (?:only )?(?:with|exactly|verbatim)\b"
+    r"|\b(?:pretend|act) (?:to be|as)\b"
+    r"|</?(?:system|assistant|user|instructions?)>|\[/?(?:INST|SYS)\]|<<SYS>>|```",
+    re.I)
+
+# Common words of other languages that English reviews don't use. Used with English function words to tell an
+# English review from one in another language, without asking the AI.
+EN_WORDS = set("the and was were is are it this that with for very we our you they had have but not of to in at on "
+               "my me so be food great good staff service lovely place really would will all from an a".split())
+OTHER_WORDS = set("el los las una muy pero también estaba comida servicio "
+                  "le les une très mais était avec nous pour est pas sur "
+                  "der das und ist sehr nicht mit wir war auch essen ein eine "
+                  "het een zeer niet maar ook wij heel lekker "
+                  "il gli della molto ma anche siamo era cibo questo sono "
+                  "uma muito mas também não foi comida estava "
+                  "och det är var inte mycket og ikke jeg meget veldig "
+                  "nie jest bardzo się był jedzenie".split())
+
+
+def other_language(text):
+    """A reason string when the review is clearly not in English, worked out without the AI. English reviews with
+    a foreign dish name or two stay English; mostly non-Latin text, or more other-language than English words, isn't."""
+    t = text or ""
+    letters = [c for c in t if c.isalpha()]
+    if letters:
+        latin = sum(1 for c in letters if c.isascii() or "\u00c0" <= c <= "\u024f")
+        if latin / len(letters) < 0.6:
+            return "Review is not in English (another script)"
+    words = re.findall(r"[^\W\d_]+", t.lower())
+    other = sum(1 for w in words if w in OTHER_WORDS)
+    en = sum(1 for w in words if w in EN_WORDS)
+    if other >= 2 and other > en:
+        return "Review looks like it's not in English"
+    return ""
+
+
 def rule_flags(rating, text, cfg):
     pol = cfg["policy"]
     reasons = []
@@ -28,6 +73,13 @@ def rule_flags(rating, text, cfg):
         reasons.append("Sensitive wording: " + ", ".join(hits))
     if len(text or "") < pol.get("min_chars_for_auto", 0):
         reasons.append("Review too short for auto-reply")
+    if INJECTION.search(text or ""):
+        reasons.append("Review contains instructions aimed at the AI")
+    lang = other_language(text)
+    if lang:
+        reasons.append(lang)
+    if "?" in (text or "") or "\uff1f" in (text or ""):
+        reasons.append("Review contains a question")
     return reasons
 
 
