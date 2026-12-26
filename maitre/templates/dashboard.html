@@ -97,6 +97,7 @@
             {% if r.claimed_by %}<span class="chip">{{ ic('user') }}{{ r.claimed_by }} is on it</span>{% endif %}
             {% if r.status=='needs_human' and not r.reasons %}<span class="chip pos">{{ ic('check') }}looks safe to send</span>{% endif %}
             {% for t in (a.topics or [])[:5] %}<span class="chip">{{ t }}</span>{% endfor %}
+            {% if r.id in posters %}<a class="chip" href="/posters?id={{ r.id }}">{{ ic('poster') }}make a poster</a>{% endif %}
           </div>
           {% if r.reasons and r.status=='needs_human' %}
           <div class="why"><b>{{ ic('alert') }}Why a person is needed</b><ul>{% for x in r.reasons|unique %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}

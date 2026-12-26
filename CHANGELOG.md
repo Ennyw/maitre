@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Posters: put your best reviews on the wall.** Maitre picks the 4 and 5 star reviews with a line worth reading and
+  turns them into an A4 poster, a square post or a story, in four looks (bold, menu, chalkboard, order ticket) and
+  your colours. You can leave sentences out, but the guest's words are never changed, surnames are left off, and
+  sensitive reviews are never offered. Everything is drawn on your PC; nothing is uploaded.
+- **Fix: saving files from the app window.** The Windows app blocked downloads, so *Download as spreadsheet* only
+  worked in a browser. Downloads now work in the app too.
+
 ## 0.3.0 (2026-12-26)
 
 The first release since 0.2.13 (6 December). Highlights: Windows downloads that work on more PCs (a portable

@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 from flask import Response, redirect, render_template, request, url_for
 
 from .. import config as cfgmod
-from .. import guests, importer
+from .. import guests, importer, poster
 from ..generator import friendly_error
 
 from .common import _dt, DONE, TITLES, _ns, poll_summary
@@ -39,6 +39,7 @@ def register(app, svc, h):
                                msg=request.args.get("msg"), tab_title=title, tab_sub=sub, poll=svc.last_poll,
                                focus=int(request.args.get("focus") or 0), checklist=checklist(),
                                ai_warn=None if health()["ok"] else health(),
+                               posters={x["id"] for x in poster.candidates(allr, 500)},
                                clean=svc.clean_ready() if tab == "needs_human" else [])
 
     @app.post("/review/<int:rid>/approve")

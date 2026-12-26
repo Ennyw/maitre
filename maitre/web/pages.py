@@ -1,10 +1,10 @@
 """Insights, Regulars, Diagnostics and the Shadow check."""
 from urllib.parse import urlencode
 
-from flask import redirect, render_template, request
+from flask import Response, redirect, render_template, request
 
 from .. import config as cfgmod
-from .. import __version__, backup, egress, guests, logs
+from .. import __version__, backup, egress, guests, logs, poster
 from ..generator import friendly_error
 
 from .common import PRODUCT, _ns, ago, ai_health, poll_summary
@@ -29,6 +29,22 @@ def register(app, svc, h):
         return render_template("regulars.html", page="regulars", regs=g, total=len(rows), msg=request.args.get("msg"),
                                slipping=sum(1 for x in g if x["slipping"]), quiet=sum(1 for x in g if x["quiet"]),
                                can_load=bool(getattr(svc.source, "fetch_history", None)))
+
+    @app.get("/posters")
+    def posters_page():
+        """Turns a great review into something to print or post. Drawn in the page, so nothing leaves this PC."""
+        rows = poster.candidates(svc.db.list(None, 5000))
+        want = request.args.get("id", type=int)
+        return render_template("posters.html", page="posters", rows=rows,
+                               first=want if any(r["id"] == want for r in rows) else (rows[0]["id"] if rows else 0),
+                               missed=bool(want) and all(r["id"] != want for r in rows))
+
+    @app.get("/static-font/<name>.woff2")
+    def poster_font(name):
+        if name not in ("bold", "menu", "chalk", "ticket"):
+            return Response("Not found", 404)
+        return Response((cfgmod.DEFAULTS / f"font-{name}.woff2").read_bytes(), mimetype="font/woff2",
+                        headers={"Cache-Control": "max-age=86400"})
 
     @app.post("/history/backfill")
     def history_backfill():
