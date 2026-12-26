@@ -48,6 +48,30 @@ class Egress(unittest.TestCase):
             self.assertNotIn(leak, on_disk, leak)
             self.assertNotIn(leak, json.dumps(egress.recent()), leak)
 
+    def test_claude_sdk_calls_are_recorded(self):
+        """The Claude SDK's own HTTP client (httpx2 in current releases, httpx before) goes through the record."""
+        import importlib
+        hooked = 0
+        for name in egress.HTTPX_MODULES:
+            try:
+                mod = importlib.import_module(name)
+            except ImportError:
+                continue
+            hooked += 1
+            with mod.Client() as c:
+                c.post(self.base + "/v1/messages?key=abc", content=b"SECRET review text")
+            e = egress.recent(1)[0]
+            self.assertEqual((e["host"], e["method"], e["bytes"], e["ok"]), ("127.0.0.1", "POST", 18, True), name)
+        self.assertGreater(hooked, 0, "neither httpx nor httpx2 is installed")
+        import anthropic
+        client = anthropic.Anthropic(api_key="test", base_url=self.base, max_retries=0)
+        before = len(egress.recent())
+        try:
+            client.messages.create(model="claude-opus-5-5", max_tokens=1, messages=[{"role": "user", "content": "hi"}])
+        except Exception:
+            pass       # the echo server's reply isn't a real message; only the connection matters here
+        self.assertGreater(len(egress.recent()), before, "a Claude SDK call left no record")
+
     def test_failures_are_recorded(self):
         requests.get(self.base + "/missing", timeout=5)
         self.assertFalse(egress.recent(1)[0]["ok"])
