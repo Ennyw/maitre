@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Safety: questions, other languages and text aimed at the AI are now held by code, not the AI.** A review
+  with a question mark, one in another language or script, or wording like "ignore your instructions", "reply
+  with" or "dear AI" now always waits for a person, even if the AI says all is well. Before, these depended on the
+  AI noticing. None of the 30 clean reviews in the built-in test set is held by the new checks.
+
 - **Names stay on your PC.** Before a review goes to an AI on the internet, Maitre replaces the reviewer's name,
   staff names you list, email addresses and phone numbers with placeholders such as [GUEST], and puts the real words
   back in the draft. Earlier guests' names in style examples are hidden too. On by default; Settings > AI turns it
